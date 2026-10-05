@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "图像生成",
+    "description": "在 DSH 对话中生图与改图：支持 Gemini、OpenAI、Seedream、DashScope、ComfyUI 与订阅渠道，Key 与模型在设置卡片中管理。"
+  }
+}
