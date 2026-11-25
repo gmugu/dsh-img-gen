@@ -26,8 +26,9 @@
 > 因此本 README 只描述保留下来的部分；**画布/工作台/灵感库/多模型对比的完整文档与截图请看
 > [上游 README](https://github.com/shanliuling/dsh-image-gen#readme)**。
 >
-> **最低版本**：自 0.6.11 起，本 fork 需要 **DSH ≥ 0.1.6**（volatile 配置 + `configForms` 客户端
-> 服务 + 顶层 `role: 'tool'` 消息）。旧版 DSH 上客户端插件不会加载，参考图识别也不完整。
+> **最低版本**：自 0.6.11-local.2 起，本 fork 需要 **DSH ≥ 0.2.2-rc.1**（0.2.2 代 API + Node ≥ 24.9）。
+> 该范围写在 `package.json` 的 `engines.dsh` 里：低于它时插件管理器会判定不兼容并给出提示，而不是
+> 静默降级。旧版 DSH 上客户端插件不会加载，参考图识别也不完整。
 
 ## 安装
 
@@ -92,8 +93,8 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 
 ## 常见问题
 
-- **配置入口找不到**：本 fork 用官方座位，需要 DSH ≥ 0.1.6（`settings.plugins.tab`）；旧版会在「插件配置」列表里。
-  装完必须**完全重启** DSH。
+- **配置入口找不到**：本 fork 只注册官方页签座位（`settings.plugins.tab`），需要 DSH ≥ 0.2.2-rc.1；
+  0.2.x 已移除旧的 `settings.plugin.item` 座位，本 fork 也不再注册它。装完必须**完全重启** DSH。
 - **测试连接/拉取模型报 404**：多数是端点没有 `/models` 目录（见上文第 4 条回落逻辑），不代表生成不可用。
 - **401 / InvalidApiKey**：Key 与端点不匹配。例如 DashScope 官方端点（`dashscope.aliyuncs.com/api/v1`）
   只接受百炼 API Key；订阅类（Token Plan）网关的 Key 要用它自己的端点。

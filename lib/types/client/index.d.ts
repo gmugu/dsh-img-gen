@@ -84,6 +84,15 @@ interface SettingsFace {
     credentialEvents?: CredentialEvents | undefined;
 }
 type SettingsCardProps = PropsRuntime<'settings.plugins.tab'> & InjectFace<SettingsFace>;
+/**
+ * Resolve a Host route against the page's document base.
+ *
+ * DSH resolves its own logical channels the same way (`new URL(path.slice(1),
+ * document.baseURI)`), which is what keeps a deployment behind a path-prefixed
+ * reverse proxy working. Requesting a bare `/plugins/...` would escape that
+ * prefix and reach the proxy root instead of this Host.
+ */
+export declare function routeUrl(path: string): string;
 /** Required browser services. */
 export declare const inject: string[];
 /** Mount the settings card, generated-image card, and native conversation gallery view. */

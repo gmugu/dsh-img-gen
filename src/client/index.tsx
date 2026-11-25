@@ -111,6 +111,24 @@ interface SettingsFace {
 }
 type SettingsCardProps = PropsRuntime<'settings.plugins.tab'> & InjectFace<SettingsFace>
 
+/**
+ * Resolve a Host route against the page's document base.
+ *
+ * DSH resolves its own logical channels the same way (`new URL(path.slice(1),
+ * document.baseURI)`), which is what keeps a deployment behind a path-prefixed
+ * reverse proxy working. Requesting a bare `/plugins/...` would escape that
+ * prefix and reach the proxy root instead of this Host.
+ */
+export function routeUrl(path: string): string {
+  const base = typeof document === 'undefined' ? undefined : document.baseURI
+  if (base === undefined || base === '') return path
+  try {
+    return new URL(path.slice(1), base).href
+  } catch {
+    return path
+  }
+}
+
 const DICT = {
   zh: {
     title: '图像生成',
@@ -731,19 +749,17 @@ export function apply(ctx: Context): void {
       return () => { credentialListeners.delete(callback) }
     },
   }
-  // The card is a page inside the Plugins settings section ('settings.plugins.tab')
-  // rather than a top-level settings entry ('settings.plugin.item' on <=0.1.5,
-  // 'settings.section' on 0.1.6+). DSH stacks every external section as another
-  // row in the settings rail, and this card is one provider picker plus a few
-  // switches — a whole rail row is the wrong weight for it. As a tab it sits
-  // beside the shipped plugin list / plugin manager pages, one click from the
-  // plugin list it configures.
+  // The card is a page inside the Plugins settings section
+  // ('settings.plugins.tab') rather than a top-level settings entry: DSH stacks
+  // every external section as another row in the settings rail, and this card is
+  // one provider picker plus a few switches — a whole rail row is the wrong
+  // weight for it. As a tab it sits beside the shipped plugin list / plugin
+  // manager pages, one click from the plugin list it configures.
   //
-  // Both seats are registered so one build stays reachable everywhere: a host
-  // that ships the Plugins tab row mounts the tab, and a host that only knows
-  // the older per-plugin seat keeps the card there instead. On 0.1.6+ the old
-  // seat is gone, so the card lands on the tab and stops taking a rail row.
-  const injectSettingsItem = (owner: Context): void => {
+  // Only the tab seat is registered. DSH 0.2.x dropped the older
+  // 'settings.plugin.item' seat, so registering it as a fallback installs a
+  // declaration nothing mounts: a silent no-op rather than a reachable card.
+  const injectSettingsTab = (owner: Context): void => {
     const ownerRegister = owner.slots.register.bind(owner.slots) as unknown as (options: object, component: unknown) => () => void
     const injectSettingsFace = (): SettingsFace => ({ scope, credentials: credentialsProxy, credentialsAvailable, locale, credentialEvents })
     ;(owner.slots.inject as (key: string, factory: () => () => void) => void)('settings.plugins.tab', () => ownerRegister({
@@ -752,11 +768,6 @@ export function apply(ctx: Context): void {
       order: 30,
       label: () => (locale?.getSnapshot?.()?.active?.startsWith('en') ? 'Image generation' : '图像生成'),
       locale,
-      inject: injectSettingsFace,
-    }, ImageGenerationSettingsCard))
-    ;(owner.slots.inject as (key: string, factory: () => () => void) => void)('settings.plugin.item', () => ownerRegister({
-      name: 'settings.plugin.item',
-      key: IMAGE_GENERATION_NAMESPACE,
       inject: injectSettingsFace,
     }, ImageGenerationSettingsCard))
   }
@@ -786,7 +797,7 @@ export function apply(ctx: Context): void {
   }
   /** False while the host core exposes no credentials service (preview cores). */
   const credentialsAvailable = (): boolean => credentialsRef.current !== undefined
-  injectSettingsItem(ctx)
+  injectSettingsTab(ctx)
   // Preview cores can expose the credentials service after this plugin loads:
   // adopt it late and refresh every mounted card through the shared events.
   ctx.inject(['remote.credentials'], (remoteCtx) => {
@@ -1029,7 +1040,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
     let active = true
     const probe = async (): Promise<void> => {
       try {
-        const response = await fetch(SUBSCRIPTION_STATUS_ROUTE, { method: 'POST', cache: 'no-store' })
+        const response = await fetch(routeUrl(SUBSCRIPTION_STATUS_ROUTE), { method: 'POST', cache: 'no-store' })
         if (!response.ok) return
         const payload = await response.json() as { statuses?: Record<string, { state?: string; email?: string }> }
         if (!active || payload.statuses === undefined) return
@@ -1082,7 +1093,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
     updateRow(provider, { message: '', messageIsError: false })
     setSubBusy(current => ({ ...current, [provider]: 'login' }))
     try {
-      const response = await fetch(SUBSCRIPTION_LOGIN_ROUTE, {
+      const response = await fetch(routeUrl(SUBSCRIPTION_LOGIN_ROUTE), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ provider }),
@@ -1108,7 +1119,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
   const subscriptionLogout = async (provider: SubscriptionProvider): Promise<void> => {
     setSubBusy(current => ({ ...current, [provider]: 'logout' }))
     try {
-      const response = await fetch(SUBSCRIPTION_LOGIN_ROUTE, {
+      const response = await fetch(routeUrl(SUBSCRIPTION_LOGIN_ROUTE), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ provider, action: 'logout' }),
@@ -1303,7 +1314,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
     }
     updateRow(provider, { testing: true, testResult: undefined, message: '', messageIsError: false })
     try {
-      const response = await fetch(TEST_CONNECTION_ROUTE, {
+      const response = await fetch(routeUrl(TEST_CONNECTION_ROUTE), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ provider }),
@@ -1325,7 +1336,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
     }
     updateRow(provider, { fetchingModels: true, modelFetchMessage: '', modelFetchIsError: false })
     try {
-      const response = await fetch(TEST_CONNECTION_ROUTE, {
+      const response = await fetch(routeUrl(TEST_CONNECTION_ROUTE), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ provider, action: 'models' }),

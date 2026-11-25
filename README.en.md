@@ -28,9 +28,10 @@
 > For the canvas / Studio / inspiration / multi-model-compare documentation and screenshots, see the
 > [upstream README](https://github.com/shanliuling/dsh-image-gen#readme).
 >
-> **Minimum version**: since 0.6.11 this fork requires **DSH ≥ 0.1.6** (volatile config, the
-> `configForms` client service, and top-level `role: 'tool'` messages). On older DSH hosts the
-> client plugin does not load and reference-image lookup is incomplete.
+> **Minimum version**: since 0.6.11-local.2 this fork requires **DSH ≥ 0.2.2-rc.1** (the 0.2.2 API
+> generation and Node ≥ 24.9). The range is declared as `engines.dsh`, so the plugin manager reports
+> an incompatibility instead of degrading silently. On older DSH hosts the client plugin does not
+> load and reference-image lookup is incomplete.
 
 ## Install
 
@@ -42,8 +43,7 @@ dsh plugin --profile <your profile> add github:gmugu/dsh-img-gen
 ```
 
 Then **fully quit and restart DSH** (not a page refresh). The configuration page appears at
-**Settings → Plugins → Plugin configuration → Image generation** (on DSH ≤ 0.1.5 it is a card inside
-the plugin-configuration list).
+**Settings → Plugins → Plugin configuration → Image generation**.
 
 ## Configure
 
