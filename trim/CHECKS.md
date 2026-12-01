@@ -43,8 +43,9 @@
 
 ## 4. `src/client/index.tsx`（只留设置卡）
 
-- **沿用上游 v0.6.10 的 `injectSettingsItem`**（它同时注册 `settings.plugins.tab` 与旧的 `settings.plugin.item`）——
-  这是官方座位，**不要改成 `plugins.row.config`**（v0.6.8 版 fork 走过这个弯路）。
+- **座位用 `settings.section`**（`injectSettingsSection`）。上游 v0.6.10 的 `injectSettingsItem` 注册的是
+  `settings.plugins.tab` + 旧的 `settings.plugin.item`，两者在 DSH 0.2.3-alpha.2 都不存在了（注册到无人声明的
+  座位只会静默不挂载）；也**不要改成 `plugins.row.config`**（v0.6.8 版 fork 走过这个弯路）。
 - `apply()` 删除：`chatScope`/`isCompactTranscript`、`ctx.inject(['sessions'])`+`startConversationLandings`、
   `promotion`、`ctx.inject(['uiConversation'])` 整块（`createImageResultDefinition`/`PromotedImageResultNode`/
   `asModernUiConversation`）、`conversation.chat.node`、`injectComposerPill`+`conversation.input.right`、
@@ -90,9 +91,10 @@
 
 1. `pnpm run typecheck && pnpm run build && pnpm test` 全绿。
 2. `lib/` 只有 `index.js`、`client.js`（`client.js.map` 仅本地，`files` 不发布，部署时也不复制）。
-3. 静态 token 自检（见 `VENDOR.md`）全为 0；`settings.plugins.tab`、`settings.plugin.item`、`dsh-ig-select` 均在。
+3. 静态 token 自检（见 `VENDOR.md`）全为 0；`settings.section`、`dsh-ig-select` 均在，
+   `settings.plugins.tab`、`settings.plugin.item` 均为 0（前者已被 DSH 0.2.3-alpha.2 删除）。
 4. 启用后：host 工具表只有 `generate_image`/`edit_image`（无 `canvas_state`/`view_canvas`）；
-   client 侧 `settings.plugins.tab` 的 occupants 含 `id: image-generation`，而
+   client 侧 `settings.section` 的 occupants 含 `id: image-generation`，而
    `conversation.view`/`sidebar.right.pane.tab`/`conversation.input.right`/`tool.call.toolview`/`plugins.row.config` 均无。
 5. 注意 `factory:<包名>` **不是**客户端插件的探针（那是 slot factory；`factory:dsh-sidebar-git` 同样返回 false）。
    判断客户端半边是否加载，用第 4 条的槽位 occupants。

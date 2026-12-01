@@ -26,6 +26,17 @@ export { TEST_CONNECTION_ROUTE } from './shared.js'
 export const name = 'dsh-image-gen'
 export const inject = ['tools', 'attachments', 'credentials', 'webServer']
 
+/** One WebServer registration argument, as the installed DSH types it. */
+type WebRouteInit = Parameters<Context['webServer']['register']>[0]
+/**
+ * A route that demands an admitted Peer. DSH 0.2.2-rc.2 made authenticated
+ * routes the default and added this policy field; the 0.2.2-rc.5 typings this
+ * package builds against predate it, and a runtime that does not know the field
+ * simply ignores it. Stating it explicitly keeps the intent visible instead of
+ * relying on the default.
+ */
+type AuthenticatedRoute = WebRouteInit & { auth: 'required' }
+
 /** Realized image plus the provenance the tool output advertises. */
 interface GeneratedValue {
   attachment: ImageAttachmentRef
@@ -87,14 +98,15 @@ export function apply(ctx: Context, config: Config = {}): void {
     if (typeof configure !== 'function') return
     settingsCtx.effect(() => configure.call(settingsCtx.settings, { auto: false }, ctx.fiber), 'dsh-image-gen: settings page policy')
   })
-  ctx.effect(() => ctx.webServer.register({
-    kind: 'exact', path: TEST_CONNECTION_ROUTE,
+  const testConnectionRoute: AuthenticatedRoute = {
+    kind: 'exact', path: TEST_CONNECTION_ROUTE, auth: 'required',
     handler: (req, res) => serveTestConnection(req, res, {
       resolveKey: provider => resolveApiKey(ctx, provider),
       config: () => current(),
       subscriptionManager,
     }),
-  }), 'dsh-image-gen: test connection route')
+  }
+  ctx.effect(() => ctx.webServer.register(testConnectionRoute), 'dsh-image-gen: test connection route')
   ctx.tools.register(defineTool({
     name: 'generate_image',
     description: 'Generate a new image with the configured provider. Use when the user asks to create or draw a new image; use edit_image instead when they want to change an existing image. Give a complete visual prompt including subject, composition, style, lighting, and any exact text that should appear. The optional provider/model arguments switch provider or model for this call only when the user asks for a specific one. A successful image is attached directly to the conversation and may also be saved under the session workspace. Do not call read, glob, or other tools to locate or verify the image.',

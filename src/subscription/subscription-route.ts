@@ -7,6 +7,7 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-host-webserver'
 import { SubscriptionManager, type SubscriptionVendor } from './manager.js'
 import { SUBSCRIPTION_LOGIN_ROUTE, SUBSCRIPTION_STATUS_ROUTE } from '../shared.js'
 import { SUBSCRIPTION_PROVIDERS, type SubscriptionProvider } from '../shared.js'
@@ -14,6 +15,16 @@ import { SUBSCRIPTION_PROVIDERS, type SubscriptionProvider } from '../shared.js'
 export { SUBSCRIPTION_LOGIN_ROUTE, SUBSCRIPTION_STATUS_ROUTE } from '../shared.js'
 
 const MAX_BODY_BYTES = 16 * 1024
+
+/** One WebServer registration argument, as the installed DSH types it. */
+type WebRouteInit = Parameters<Context['webServer']['register']>[0]
+/**
+ * A route that demands an admitted Peer. DSH 0.2.2-rc.2 made authenticated
+ * routes the default and added this policy field; the 0.2.2-rc.5 typings this
+ * package builds against predate it, and a runtime that does not know the field
+ * simply ignores it.
+ */
+type AuthenticatedRoute = WebRouteInit & { auth: 'required' }
 
 /** The vendor each subscription provider logs in as. */
 function vendorOfProvider(provider: SubscriptionProvider): SubscriptionVendor {
@@ -24,17 +35,20 @@ function vendorOfProvider(provider: SubscriptionProvider): SubscriptionVendor {
 
 /** Register the login/status routes on the plugin's web server. */
 export function registerSubscriptionRoutes(ctx: Context, manager: SubscriptionManager): void {
-  ctx.effect(() => ctx.webServer.register({
+  const loginRoute: AuthenticatedRoute = {
     kind: 'exact',
     path: SUBSCRIPTION_LOGIN_ROUTE,
+    auth: 'required',
     handler: (req, res) => { void serveLogin(req, res, manager) },
-  }), 'dsh-image-gen: subscription login route')
-
-  ctx.effect(() => ctx.webServer.register({
+  }
+  const statusRoute: AuthenticatedRoute = {
     kind: 'exact',
     path: SUBSCRIPTION_STATUS_ROUTE,
+    auth: 'required',
     handler: (req, res) => { void serveStatus(req, res, manager) },
-  }), 'dsh-image-gen: subscription status route')
+  }
+  ctx.effect(() => ctx.webServer.register(loginRoute), 'dsh-image-gen: subscription login route')
+  ctx.effect(() => ctx.webServer.register(statusRoute), 'dsh-image-gen: subscription status route')
 }
 
 async function serveLogin(req: IncomingMessage, res: ServerResponse, manager: SubscriptionManager): Promise<void> {

@@ -83,7 +83,7 @@ interface SettingsFace {
     locale?: LocaleService | undefined;
     credentialEvents?: CredentialEvents | undefined;
 }
-type SettingsCardProps = PropsRuntime<'settings.plugins.tab'> & InjectFace<SettingsFace>;
+type SettingsCardProps = PropsRuntime<'settings.section'> & InjectFace<SettingsFace>;
 /**
  * Resolve a Host route against the page's document base.
  *

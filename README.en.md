@@ -28,8 +28,8 @@
 > For the canvas / Studio / inspiration / multi-model-compare documentation and screenshots, see the
 > [upstream README](https://github.com/shanliuling/dsh-image-gen#readme).
 >
-> **Minimum version**: since 0.6.11-local.2 this fork requires **DSH ≥ 0.2.2-rc.1** (the 0.2.2 API
-> generation and Node ≥ 24.9). The range is declared as `engines.dsh`, so the plugin manager reports
+> **Minimum version**: since 0.6.11-local.3 this fork requires **DSH ≥ 0.2.2-rc.1** (the 0.2.2 API
+> generation and Node `^24.22.3 || >=26.13.1`). The range is declared as `engines.dsh`, so the plugin manager reports
 > an incompatibility instead of degrading silently. On older DSH hosts the client plugin does not
 > load and reference-image lookup is incomplete.
 
@@ -43,7 +43,13 @@ dsh plugin --profile <your profile> add github:gmugu/dsh-img-gen
 ```
 
 Then **fully quit and restart DSH** (not a page refresh). The configuration page appears at
-**Settings → Plugins → Plugin configuration → Image generation**.
+**Settings → Image generation**. As DSH documents it, the same card also appears on the Plugins page
+under the `dsh-image-gen` bundle — both render the one `settings.section` entry.
+
+> DSH 0.2.3-alpha.2 removed the Settings → Built-in plugins section, its
+> `@deepseek-ai/dsh-client-ui-settings-plugins` package, and the `settings.plugins.tab` seat. Since
+> 0.6.11-local.3 this fork registers `settings.section`, so the old
+> "Settings → Plugins → Plugin configuration → Image generation" entry no longer exists.
 
 ## Configure
 
@@ -75,8 +81,8 @@ Then **fully quit and restart DSH** (not a page refresh). The configuration page
 
 ## Differences from upstream
 
-1. **UI**: only the settings card remains (official `settings.plugins.tab` seat, plus the legacy
-   `settings.plugin.item` for older hosts); the canvas/workbench/inspiration/gallery/in-chat cards and
+1. **UI**: only the settings card remains (`settings.section` seat; DSH 0.2.3-alpha.2 removed
+   `settings.plugins.tab` together with its host package); the canvas/workbench/inspiration/gallery/in-chat cards and
    the composer pill — and all their UI-only HTTP routes — are gone.
 2. **Tools**: only `generate_image` and `edit_image` are registered.
 3. **Dependencies**: no tldraw / lucide-react.

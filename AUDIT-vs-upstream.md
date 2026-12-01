@@ -1,5 +1,9 @@
 # 与上游对比的审计（2026-09-21）
 
+> **本文是历史记录，部分结论已被后续变更推翻**：DSH 0.2.3-alpha.2 删除了 `settings.plugins.tab` 座位
+> （以及它的宿主包），本 fork 自 0.6.11-local.3 起改为注册 `settings.section`。文中关于
+> "`settings.plugins.tab` 才是官方座位、`plugins.row.config` 是弯路" 的取舍不再适用于当前 DSH 版本。
+
 - 本 fork 基线：上游 **v0.6.8**（commit `7d4fde5`）
 - 对照：上游 **v0.6.9**（`d01fc3f`）、**v0.6.10**（`93528e0`）
 - 本 fork 当前 HEAD：`31d5c75`；工作区另有 1 个未提交改动（下拉修复）

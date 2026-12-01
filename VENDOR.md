@@ -14,6 +14,10 @@
 
 上游在 v0.6.9 已经官方解决了"设置卡放哪"的问题——**搬进 `settings.plugins.tab`（设置 → 插件 → 插件配置 → 图像生成）**。本地第一版是在 v0.6.8 上自己实现了另一套座位（`plugins.row.config`），属于重复造轮子。改用 v0.6.10 后一次性白拿：
 
+> **后续变更（0.6.11-local.3）**：DSH 0.2.3-alpha.2 删除了「设置 → 内置插件」分区、它的
+> `@deepseek-ai/dsh-client-ui-settings-plugins` 包和 `settings.plugins.tab` 座位，本 fork 已改为注册
+> `settings.section`（入口：设置 → 图像生成）。下文保留当时的记录。
+
 - 官方座位（`settings.plugins.tab`；DSH 0.2.x 已移除旧的 `settings.plugin.item` 兼容座位，本 fork 不再注册它）；
 - `fix(settings)`：拉取模型 / 测试连接前提示**先保存 API Key**；
 - `feat(seedream)`：Ark 输出控件（format / watermark / background）+ 其 `config.ts`/`shared.ts` 改动与测试；
@@ -49,7 +53,7 @@ pnpm test                             # 17 files / 258 tests 全绿
 ```
 
 静态自检：两个 bundle 中 `tldraw|lucide|canvas_state|view_canvas|CanvasMirror|registerCanvasTools|StudioView|InspirationView|ProviderPill|dsh-ig-gallery-page|conversation.chat.node|conversation.input.right|sidebar.right.pane.tab|conversation.view|tool.call.toolview` 命中必须为 0；
-`settings.plugins.tab` 至少 1 处、`settings.plugin.item` 必须为 0（DSH 0.2.x 已无此座位）；`dsh-ig-select` 至少 1 处（下拉修复在）。
+`settings.section` 至少 1 处、`settings.plugins.tab` 与 `settings.plugin.item` 必须为 0（前者已在 DSH 0.2.3-alpha.2 删除）；`dsh-ig-select` 至少 1 处（下拉修复在）。
 
 ## 部署形态（重要）
 

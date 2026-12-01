@@ -9,8 +9,8 @@
 | 面 | 上游 v0.6.10 | 本 fork |
 | :-- | :-- | :-- |
 | Agent 工具 | 4（含 `canvas_state`/`view_canvas`） | **2** |
-| 客户端槽位注册 | 7 处（图卡×2、聊天节点、pill、画廊、工作台、设置） | **2 处，都是设置卡座位**（官方 `settings.plugins.tab` + 兼容 `settings.plugin.item`） |
-| HTTP 路由注册 | 9 条 | **4 条**（`test-connection` + 订阅 `login`/`status`；另有 4 条 UI-only 不再注册） |
+| 客户端槽位注册 | 7 处（图卡×2、聊天节点、pill、画廊、工作台、设置） | **1 处设置卡座位**（`settings.section`；0.2.3-alpha.2 起旧的 `settings.plugins.tab` 已被 DSH 删除） |
+| HTTP 路由注册 | 9 条 | **3 条**（`test-connection` + 订阅 `login`/`status`，均显式 `auth: 'required'`；另有 4 条 UI-only 不再注册） |
 | 运行时依赖 | tldraw + lucide-react | **无**（react 仅 peer） |
 | 体积 | lib 约 14.8MB（含 17MB 文档、8.3MB map） | **lib 约 0.5MB** |
 
@@ -28,9 +28,9 @@
 | 检查 | 结果 |
 | :-- | :-- |
 | `pnpm run typecheck` / `build` | exit 0 |
-| `pnpm test` | **19 files / 260 tests 全绿**（新增 `alibaba-size` / `edit-size` 两个 spec） |
+| `pnpm test` | **18 files / 263 tests 全绿**（含 `alibaba-size` / `edit-size` / `settings-card` 三个 spec） |
 | 静态 token 自检 | 两个 bundle 的 `tldraw/lucide/canvas_state/view_canvas/CanvasMirror/StudioView/InspirationView/ProviderPill/gallery-page/conversation.*/tool.call.toolview` **全为 0** |
-| 官方座位（运行时） | `settings.plugins.tab` occupants 含 `{ id: "image-generation", order: 30, active: true }` ✔ |
+| 官方座位（运行时） | **待重启后验证**：应见 `settings.section` occupants 含 `{ id: "image-generation", order: 30 }`（`settings.plugins.tab` 在 0.2.3-alpha.2 已不存在） |
 | 旧弯路座位 | `plugins.row.config` occupants **已空**（v0.6.8 版手写的非官方座位已消失） |
 | 上游特性保留 | `saveKeyFirst`（4 处）、`seedreamWatermark/OutputFormat/Background`（3 处）均在客户端 bundle |
 | 部署一致性 | repo 与部署副本的 `package.json`/`cordis.patch.yml`/`lib/index.js`/`lib/client.js` 哈希一致 |
@@ -39,8 +39,9 @@
 
 ## 4. 配置入口与已验证的 DashScope 参数
 
-入口：**设置 → 插件 → 插件配置 → 图像生成**（官方页签，与内置 `all` 页签并列）。DSH 0.2.x 已移除旧的
-`settings.plugin.item` 座位，本 fork 只注册这一个页签座位。
+入口：**设置 → 图像生成**（`settings.section` 条目；同一张卡片也出现在插件页的 dsh-image-gen 组合包页面）。
+0.2.3-alpha.2 起 DSH 删除了「设置 → 内置插件」分区、`@deepseek-ai/dsh-client-ui-settings-plugins` 包和
+`settings.plugins.tab` 座位；0.6.11-local.2 及更早版本注册的就是那个座位，在新版上会静默不显示。
 
 千问 Token Plan 行读取的凭据 ref 是 **`QWEN_TOKEN_PLAN_CN_API_KEY`**（与 `llm-pi-ai` 聊天路由同一个凭据；
 本机 `~/.dsh/.credentials.yaml` 里已有该 ref，因此开箱即用）。若某 ref 由环境变量提供（本机另有
@@ -113,7 +114,7 @@
 - **全部改动未提交**（81 个文件 + 3 个未跟踪文件：`VENDOR.md`、`LANDING.md`、`trim/CHECKS.md`、
   以及 `AUDIT-vs-upstream.md`、`src/client/locale.ts`），等你验证后再决定提交粒度。
 - 审阅：`git diff --stat`；重点看 `git diff -- src/index.ts src/client/index.tsx src/test-route.ts src/shared.ts`。
-- 下一步：**完全重启 DSH** → 打开「设置 → 插件 → 插件配置 → 图像生成」确认表单可用 →
+- 下一步：**完全重启 DSH** → 打开「设置 → 图像生成」确认表单可用 →
   拉取模型后从新下拉里选一个模型 → 保存 → 在普通会话里出一张图、再用 2–3 张参考图做图生图。
 - 尺寸相关的验证（重启后）：① 生成 → 响应 `usage.width/height` 应为 1024×1024；
   ② 直接说「生成 16:9 的图」（**不传 `size`**）→ 应得到 1280×720，用来复验本轮的比例换算；

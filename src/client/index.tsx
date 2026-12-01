@@ -11,8 +11,8 @@ export interface SettingsScope<T> {
 }
 import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
+// Declares the settings seats (`settings.section` among them) on the SlotMap.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
 import {
   CLOUD_CREDENTIAL_REFS,
   CLOUD_IMAGE_PROVIDERS,
@@ -109,7 +109,7 @@ interface SettingsFace {
   locale?: LocaleService | undefined
   credentialEvents?: CredentialEvents | undefined
 }
-type SettingsCardProps = PropsRuntime<'settings.plugins.tab'> & InjectFace<SettingsFace>
+type SettingsCardProps = PropsRuntime<'settings.section'> & InjectFace<SettingsFace>
 
 /**
  * Resolve a Host route against the page's document base.
@@ -749,25 +749,30 @@ export function apply(ctx: Context): void {
       return () => { credentialListeners.delete(callback) }
     },
   }
-  // The card is a page inside the Plugins settings section
-  // ('settings.plugins.tab') rather than a top-level settings entry: DSH stacks
-  // every external section as another row in the settings rail, and this card is
-  // one provider picker plus a few switches — a whole rail row is the wrong
-  // weight for it. As a tab it sits beside the shipped plugin list / plugin
-  // manager pages, one click from the plugin list it configures.
+  // The card is a settings page ('settings.section'), not a tab in a Plugins
+  // settings section: DSH 0.2.3 removed that section together with its
+  // '@deepseek-ai/dsh-client-ui-settings-plugins' package and the
+  // 'settings.plugins.tab' seat. A registration aimed at a seat nobody declares
+  // never runs — the card disappears silently instead of failing loudly, which
+  // is exactly what happened on 0.2.3-alpha.2.
   //
-  // Only the tab seat is registered. DSH 0.2.x dropped the older
-  // 'settings.plugin.item' seat, so registering it as a fallback installs a
-  // declaration nothing mounts: a silent no-op rather than a reachable card.
-  const injectSettingsTab = (owner: Context): void => {
+  // 'settings.section' survived that removal, renders in Settings, and is also
+  // the entry the Plugins page shows for the bundle this package declares, so
+  // one registration keeps the card reachable from both surfaces. The shell owns
+  // modal visibility and navigation and passes only `close`; the entry owns its
+  // whole content, which is why this card still draws its own title and body.
+  //
+  // No `locale` registration option: this package registers no locale namespace
+  // (its copy travels inside the component), and the `label` thunk re-reads the
+  // active locale on every projection.
+  const injectSettingsSection = (owner: Context): void => {
     const ownerRegister = owner.slots.register.bind(owner.slots) as unknown as (options: object, component: unknown) => () => void
     const injectSettingsFace = (): SettingsFace => ({ scope, credentials: credentialsProxy, credentialsAvailable, locale, credentialEvents })
-    ;(owner.slots.inject as (key: string, factory: () => () => void) => void)('settings.plugins.tab', () => ownerRegister({
-      name: 'settings.plugins.tab',
+    ;(owner.slots.inject as (key: string, factory: () => () => void) => void)('settings.section', () => ownerRegister({
+      name: 'settings.section',
       id: IMAGE_GENERATION_NAMESPACE,
       order: 30,
       label: () => (locale?.getSnapshot?.()?.active?.startsWith('en') ? 'Image generation' : '图像生成'),
-      locale,
       inject: injectSettingsFace,
     }, ImageGenerationSettingsCard))
   }
@@ -797,7 +802,7 @@ export function apply(ctx: Context): void {
   }
   /** False while the host core exposes no credentials service (preview cores). */
   const credentialsAvailable = (): boolean => credentialsRef.current !== undefined
-  injectSettingsTab(ctx)
+  injectSettingsSection(ctx)
   // Preview cores can expose the credentials service after this plugin loads:
   // adopt it late and refresh every mounted card through the shared events.
   ctx.inject(['remote.credentials'], (remoteCtx) => {
@@ -1796,7 +1801,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
   }
 
   return (
-    <li className={`dsh-ig-card ${open ? 'dsh-ig-card-open' : ''}`}>
+    <div className={`dsh-ig-card ${open ? 'dsh-ig-card-open' : ''}`}>
       <button type="button" className="dsh-ig-head" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
         <span className="dsh-ig-head-text">
           <span className="dsh-ig-title">{t('title')}</span>
@@ -1859,7 +1864,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
           </div>
         </div>
       ) : null}
-    </li>
+    </div>
   )
 }
 

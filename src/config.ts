@@ -212,11 +212,11 @@ export function resolveProvider(config: Config):
     case 'openai-compat': {
       const baseURL = config.openaiCompatBaseURL?.trim()
       if (baseURL === undefined || baseURL.length === 0) {
-        throw new Error('OpenAI 兼容 provider requires a base URL; set it in Settings > Plugins > Image generation.')
+        throw new Error('OpenAI 兼容 provider requires a base URL; set it in Settings > Image generation.')
       }
       const model = config.openaiCompatModel?.trim()
       if (model === undefined || model.length === 0) {
-        throw new Error('OpenAI 兼容 provider requires a model name; set it in Settings > Plugins > Image generation.')
+        throw new Error('OpenAI 兼容 provider requires a model name; set it in Settings > Image generation.')
       }
       return { provider: 'openai-compat', apiKeyEnv: OPENAI_COMPAT_API_KEY_ENV, model, baseURL, imageSize: '1024x1024', editFormat: config.openaiCompatEditFormat ?? 'multipart', editExtra: config.openaiCompatEditExtra ?? {} }
     }
@@ -327,7 +327,7 @@ export function selectComfyUIWorkflow(
   requested?: string,
 ): ComfyUIWorkflowEntry {
   if (active.workflow === undefined) {
-    throw new Error('ComfyUI image generation requires an imported workflow; import one in Settings > Plugins > Image generation.')
+    throw new Error('ComfyUI image generation requires an imported workflow; import one in Settings > Image generation.')
   }
   if (typeof requested !== 'string' || requested.trim().length === 0) return active.workflow
   const name = requested.trim()

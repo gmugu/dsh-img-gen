@@ -26,7 +26,7 @@
 > 因此本 README 只描述保留下来的部分；**画布/工作台/灵感库/多模型对比的完整文档与截图请看
 > [上游 README](https://github.com/shanliuling/dsh-image-gen#readme)**。
 >
-> **最低版本**：自 0.6.11-local.2 起，本 fork 需要 **DSH ≥ 0.2.2-rc.1**（0.2.2 代 API + Node ≥ 24.9）。
+> **最低版本**：自 0.6.11-local.3 起，本 fork 需要 **DSH ≥ 0.2.2-rc.1**（0.2.2 代 API + Node `^24.22.3 || >=26.13.1`）。
 > 该范围写在 `package.json` 的 `engines.dsh` 里：低于它时插件管理器会判定不兼容并给出提示，而不是
 > 静默降级。旧版 DSH 上客户端插件不会加载，参考图识别也不完整。
 
@@ -39,7 +39,12 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 ```
 
 装完**完全退出并重启 DSH**（不是刷新页面），然后确认配置入口出现：
-**设置 → 插件 → 插件配置 → 图像生成**（旧版 DSH 为「设置 → 插件 → 插件配置」列表里的一张卡片）。
+**设置 → 图像生成**。按 DSH 的惯例，同一张卡片也会出现在**插件页 → dsh-image-gen**（组合包页面）里，
+两处渲染的是同一个 `settings.section` 条目。
+
+> 0.2.3-alpha.2 起 DSH 删除了「设置 → 内置插件」分区、它的 `@deepseek-ai/dsh-client-ui-settings-plugins`
+> 包和 `settings.plugins.tab` 座位；本 fork 从 0.6.11-local.3 起改用 `settings.section`，
+> 所以在 0.6.11-local.2 及更早版本上看到的「设置 → 插件 → 插件配置 → 图像生成」入口已不存在。
 
 > 若 pnpm 提示该 git 依赖有构建脚本需要放行：本 fork 已移除 `prepare` 脚本，正常情况下不会触发。
 
@@ -77,7 +82,8 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 
 ## 本 fork 与上游的差异
 
-1. **界面**：只保留设置配置页（官方座位 `settings.plugins.tab`，兼容旧版 `settings.plugin.item`）；
+1. **界面**：只保留设置配置页（座位 `settings.section`，0.2.3-alpha.2 起 DSH 删除了
+   `settings.plugins.tab` 及其宿主包）；
    移除画布/工作台/灵感库/图库/对话图卡/provider pill 及其全部 UI-only HTTP 路由。
 2. **工具**：只注册 `generate_image` 与 `edit_image`。
 3. **依赖**：不再需要 tldraw / lucide-react 等界面依赖。
@@ -93,8 +99,10 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 
 ## 常见问题
 
-- **配置入口找不到**：本 fork 只注册官方页签座位（`settings.plugins.tab`），需要 DSH ≥ 0.2.2-rc.1；
-  0.2.x 已移除旧的 `settings.plugin.item` 座位，本 fork 也不再注册它。装完必须**完全重启** DSH。
+- **配置入口找不到**：本 fork 只注册 `settings.section` 座位（**设置 → 图像生成**，同一张卡片也在插件页的
+  dsh-image-gen 组合包页面里），需要 DSH ≥ 0.2.2-rc.1。0.2.3-alpha.2 起 DSH 删除了
+  `settings.plugins.tab`（「设置 → 内置插件」分区），0.6.11-local.2 及更早版本注册的就是它，
+  在新版上会**静默不显示**——升级到 0.6.11-local.3 并**完全重启** DSH 即可。
 - **测试连接/拉取模型报 404**：多数是端点没有 `/models` 目录（见上文第 4 条回落逻辑），不代表生成不可用。
 - **401 / InvalidApiKey**：Key 与端点不匹配。例如 DashScope 官方端点（`dashscope.aliyuncs.com/api/v1`）
   只接受百炼 API Key；订阅类（Token Plan）网关的 Key 要用它自己的端点。
