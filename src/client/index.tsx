@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 export interface SettingsScopeSnapshot<T> {
   value: T | undefined
@@ -9,7 +9,7 @@ export interface SettingsScope<T> {
   subscribe(listener: () => void): () => void
   set(field: string, value: unknown): Promise<void>
 }
-import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 // Declares the settings seats (`settings.section` among them) on the SlotMap.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'

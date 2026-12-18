@@ -14,7 +14,7 @@
  * ('settings.section') arrives as a plain string, and every registration site
  * already narrows through its own cast.
  */
-import type { SlotCore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { SlotCore } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {

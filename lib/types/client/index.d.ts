@@ -8,7 +8,7 @@ export interface SettingsScope<T> {
     subscribe(listener: () => void): () => void;
     set(field: string, value: unknown): Promise<void>;
 }
-import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
+import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
 import { type ComfyUIWorkflowEntry, type ImageProvider } from '../shared.js';
 import type { LocaleService } from './locale.js';
 type Provider = ImageProvider;
