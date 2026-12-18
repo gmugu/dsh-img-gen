@@ -427,14 +427,10 @@ type DictKey = keyof typeof DICT.zh
 const STYLE = `
 .dsh-ig-card{list-style:none;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:12px;background:var(--dsw-alias-bg-layer-2,#fff);transition:border-color .16s,background .16s;overflow:hidden}
 .dsh-ig-card:hover{border-color:var(--dsw-alias-border-l1,#9ca3af)}
-.dsh-ig-card-open{background:var(--dsw-alias-bg-layer-2,#fff);border-color:var(--dsw-alias-border-l1,#9ca3af)}
-.dsh-ig-head{width:100%;appearance:none;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:12px}
-.dsh-ig-head:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4c78ff);outline-offset:-2px}
+.dsh-ig-head{display:flex;align-items:center;gap:12px;padding:14px 16px}
 .dsh-ig-head-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .dsh-ig-title{display:block;font-size:15px;font-weight:600;line-height:1.4;color:var(--dsw-alias-label-primary,inherit)}
 .dsh-ig-desc{display:block;font-size:13px;line-height:1.5;color:var(--dsw-alias-label-secondary,#7b818b)}
-.dsh-ig-chevron{flex:none;color:var(--dsw-alias-label-secondary,#7b818b);transition:transform .16s;display:inline-flex;align-items:center}
-.dsh-ig-chevron-open{transform:rotate(180deg)}
 .dsh-ig-body{border-top:1px solid var(--dsw-alias-border-l2,#eee);padding:0 16px 16px}
 .dsh-ig-field{display:grid;gap:6px;margin-top:14px}
 .dsh-ig-label{font-size:13px;font-weight:500;color:var(--dsw-alias-label-primary,inherit)}
@@ -1001,7 +997,6 @@ function rowsFromSettings(value: ImageSettings | undefined): Record<Provider, Pr
 
 /** Edit each provider independently, pick an explicit default, and verify keys inline. */
 export function ImageGenerationSettingsCard(props: SettingsCardProps) {
-  const [open, setOpen] = useState(false)
   const [snapshot, setSnapshot] = useState(() => props.scope.getSnapshot())
   const [lang, setLang] = useState(() => (props.locale?.getSnapshot?.()?.active?.startsWith('en') ? 'en' : 'zh'))
   const [defaultProvider, setDefaultProvider] = useState<Provider>(() => props.scope.getSnapshot().value?.provider ?? 'google')
@@ -1041,7 +1036,6 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
   // account email.
   const pending = subPending
   useEffect(() => {
-    if (!open) return undefined
     let active = true
     const probe = async (): Promise<void> => {
       try {
@@ -1089,7 +1083,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
     }
     // pending is read fresh from the closure each render; its identity changes
     // on setSubPending and restarts the interval with the updated set.
-  }, [open, subTick, pending])
+  }, [subTick, pending])
 
   /** Start a subscription login: the host registers PKCE and the loopback
    * catch server, then the browser opens the vendor's authorize URL. The
@@ -1801,18 +1795,14 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
   }
 
   return (
-    <div className={`dsh-ig-card ${open ? 'dsh-ig-card-open' : ''}`}>
-      <button type="button" className="dsh-ig-head" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
+    <div className="dsh-ig-card">
+      <div className="dsh-ig-head">
         <span className="dsh-ig-head-text">
           <span className="dsh-ig-title">{t('title')}</span>
           <span className="dsh-ig-desc">{t('description')}</span>
         </span>
-        <span className={`dsh-ig-chevron ${open ? 'dsh-ig-chevron-open' : ''}`} aria-hidden="true">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6l4 4 4-4"/></svg>
-        </span>
-      </button>
-      {open ? (
-        <div className="dsh-ig-body">
+      </div>
+      <div className="dsh-ig-body">
           {!snapshot.writable ? <p className="dsh-ig-status dsh-ig-status-readonly" role="note">{t('settingsReadOnly')}</p> : null}
           <div className="dsh-ig-field">
             <span className="dsh-ig-label">{t('defaultProvider')}</span>
@@ -1862,8 +1852,7 @@ export function ImageGenerationSettingsCard(props: SettingsCardProps) {
             ) : null}
             {workspaceMessage.length > 0 ? <p className={`dsh-ig-status${workspaceMessageIsError ? ' dsh-ig-status-error' : ''}`} role="status">{workspaceMessage}</p> : null}
           </div>
-        </div>
-      ) : null}
+      </div>
     </div>
   )
 }

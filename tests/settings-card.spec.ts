@@ -53,7 +53,6 @@ function formHarness(lang = 'zh', provider = 'openai-compat') {
   const row = () => elements(render()).find(element => element.key === provider
     && element.props.className?.startsWith('dsh-ig-provider-row '))!
   const find = (predicate: (element: Element) => boolean) => elements(row()).find(predicate)!
-  elements(render()).find(element => element.props.className === 'dsh-ig-head')!.props.onClick()
   find(element => element.props.className === 'dsh-ig-provider-head').props.onClick()
   return {
     setKey, setSetting,
