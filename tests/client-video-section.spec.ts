@@ -9,7 +9,7 @@ afterEach(() => {
 })
 
 describe('client settings sections', () => {
-  it('registers a separate video section alongside the image section', () => {
+  it('registers a separate video section and batches Scope writes atomically', async () => {
     vi.stubGlobal('document', {
       createElement: () => ({ dataset: {}, textContent: '', remove: () => {} }),
       head: { appendChild: () => {} },
@@ -19,6 +19,7 @@ describe('client settings sections', () => {
       getSnapshot: () => ({ writable: true, value: {} }),
       subscribe: () => () => {},
       set: async () => true,
+      mutate: vi.fn(async () => true),
     }
     const ctx = {
       configForms: { get: () => form },
@@ -41,5 +42,16 @@ describe('client settings sections', () => {
     expect(registrations[1]?.component).toBe(VideoGenerationSettingsCard)
     const label = registrations[1]?.options.label as () => string
     expect(label()).toBe('视频生成')
+
+    const inject = registrations[1]?.options.inject as (() => {
+      scope: { setMany?: (entries: ReadonlyArray<readonly [string, unknown]>) => Promise<void> }
+    }) | undefined
+    const scope = inject?.().scope
+    expect(typeof scope?.setMany).toBe('function')
+    await scope?.setMany?.([['videoModel', 'doubao-seedance-2.5'], ['videoDurationSeconds', 20]])
+    expect(form.mutate).toHaveBeenCalledWith([
+      { op: 'set', path: ['videoModel'], value: 'doubao-seedance-2.5' },
+      { op: 'set', path: ['videoDurationSeconds'], value: 20 },
+    ])
   })
 })

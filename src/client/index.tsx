@@ -8,9 +8,11 @@ export interface SettingsScope<T> {
   getSnapshot(): SettingsScopeSnapshot<T>
   subscribe(listener: () => void): () => void
   set(field: string, value: unknown): Promise<void>
+  /** Apply several fields as one atomic Host write. */
+  setMany?(entries: ReadonlyArray<readonly [string, unknown]>): Promise<void>
 }
 import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-api-remotes/client'
+import type { SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
 // Declares the settings seats (`settings.section` among them) on the SlotMap.
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import {
@@ -717,6 +719,17 @@ export function apply(ctx: Context): void {
     subscribe: listener => form.subscribe(listener),
     set: async (field, value) => {
       if (!await form.set(field, value)) throw new Error(`Settings write refused: ${field}`)
+    },
+    setMany: async entries => {
+      if (entries.length === 0) return
+      const ops = entries.map(([field, value]) => ({
+        op: 'set' as const,
+        path: [field],
+        value,
+      })) as unknown as SettingsPathOpView[]
+      if (!await form.mutate(ops)) {
+        throw new Error(`Settings write refused: ${entries.map(([field]) => field).join(', ')}`)
+      }
     },
   }
   const locale = ctx.get('locale') as LocaleService | undefined

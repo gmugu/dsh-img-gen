@@ -43,6 +43,7 @@ interface SettingsScope {
   getSnapshot(): Snapshot
   subscribe(listener: () => void): () => void
   set(field: string, value: unknown): Promise<void>
+  setMany?(entries: ReadonlyArray<readonly [string, unknown]>): Promise<void>
 }
 
 interface CredentialInfo {
@@ -291,7 +292,11 @@ export function VideoGenerationSettingsCard(props: SettingsCardProps) {
         ['videoTimeoutMs', timeoutSeconds * 1000],
         ['videoWorkspaceFolder', form.folder.trim()],
       ]
-      for (const [field, value] of writes) await props.scope.set(field, value)
+      if (typeof props.scope.setMany === 'function') {
+        await props.scope.setMany(writes)
+      } else {
+        for (const [field, value] of writes) await props.scope.set(field, value)
+      }
       if (keyInput.trim().length > 0) {
         if (!props.credentialsAvailable()) throw new Error(t('keyUnavailable'))
         const response = await props.credentials.set(keyRef, keyInput.trim())

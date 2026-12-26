@@ -7,6 +7,8 @@ export interface SettingsScope<T> {
     getSnapshot(): SettingsScopeSnapshot<T>;
     subscribe(listener: () => void): () => void;
     set(field: string, value: unknown): Promise<void>;
+    /** Apply several fields as one atomic Host write. */
+    setMany?(entries: ReadonlyArray<readonly [string, unknown]>): Promise<void>;
 }
 import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
 import { type ComfyUIWorkflowEntry, type ImageProvider } from '../shared.js';

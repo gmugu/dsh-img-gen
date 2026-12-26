@@ -18,6 +18,7 @@ interface SettingsScope {
     getSnapshot(): Snapshot;
     subscribe(listener: () => void): () => void;
     set(field: string, value: unknown): Promise<void>;
+    setMany?(entries: ReadonlyArray<readonly [string, unknown]>): Promise<void>;
 }
 interface CredentialInfo {
     configured?: boolean;

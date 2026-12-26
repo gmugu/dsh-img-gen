@@ -1,6 +1,6 @@
 {
   "name": "dsh-image-gen",
-  "version": "0.7.0-local.5",
+  "version": "0.7.0-local.6",
   "description": "Image and video generation for DeepSeek Harness without the workbench: conversation generate/edit plus the settings cards. Local trim of shanliuling/dsh-image-gen with mobile-cloud Token Plan video generation, including selectable Seedance 2.0 and 2.5 models.",
   "type": "module",
   "author": "shanliuling (upstream); local trim",

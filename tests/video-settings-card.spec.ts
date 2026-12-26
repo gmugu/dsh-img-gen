@@ -34,9 +34,12 @@ function text(node: ReactNode): string {
   return 'props' in node ? text((node as Element).props.children) : ''
 }
 
-function harness(options: { writable?: boolean } = {}) {
+function harness(options: { writable?: boolean; batch?: boolean } = {}) {
   const setKey = vi.fn(async () => ({ ok: true }))
   const setSetting = vi.fn(async () => {})
+  const setMany = vi.fn(async (entries: ReadonlyArray<readonly [string, unknown]>) => {
+    for (const [field, value] of entries) await setSetting(field, value)
+  })
   const props = {
     scope: {
       getSnapshot: () => ({
@@ -54,6 +57,7 @@ function harness(options: { writable?: boolean } = {}) {
       }),
       subscribe: vi.fn(),
       set: setSetting,
+      ...(options.batch === false ? {} : { setMany }),
     },
     credentials: { describe: vi.fn(async () => ({ ok: true, value: {} })), set: setKey },
     credentialsAvailable: () => true,
@@ -68,6 +72,7 @@ function harness(options: { writable?: boolean } = {}) {
   return {
     setKey,
     setSetting,
+    setMany,
     render,
     form: () => find(element => element.type === 'form'),
     keyInput: () => {
@@ -99,6 +104,17 @@ describe('video settings card', () => {
     form.submit()
 
     await vi.waitFor(() => expect(form.setKey).toHaveBeenCalledWith('YIDONG_API_KEY', 'sk-video-test'))
+    expect(form.setMany).toHaveBeenCalledTimes(1)
+    expect(form.setMany.mock.calls[0]?.[0]).toEqual([
+      ['videoModel', 'video-auto'],
+      ['videoAspectRatio', '9:16'],
+      ['videoResolution', '1080p'],
+      ['videoDurationSeconds', 8],
+      ['videoGenerateAudio', false],
+      ['videoWatermark', true],
+      ['videoTimeoutMs', 120_000],
+      ['videoWorkspaceFolder', 'clips'],
+    ])
     expect(form.setSetting).toHaveBeenCalledWith('videoModel', 'video-auto')
     expect(form.setSetting).toHaveBeenCalledWith('videoAspectRatio', '9:16')
     expect(form.setSetting).toHaveBeenCalledWith('videoResolution', '1080p')
@@ -151,5 +167,14 @@ describe('video settings card', () => {
   it('does not render a gateway address field', () => {
     const form = harness()
     expect(elements(form.render()).some(element => element.type === 'input' && element.props.type === 'url')).toBe(false)
+  })
+
+  it('falls back to per-field writes when no batch writer is provided', async () => {
+    const form = harness({ batch: false })
+    form.submit()
+
+    await vi.waitFor(() => expect(form.message()).toContain('视频设置已保存'))
+    expect(form.setMany).not.toHaveBeenCalled()
+    expect(form.setSetting).toHaveBeenCalledTimes(8)
   })
 })
