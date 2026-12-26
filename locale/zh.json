@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "图像生成",
-    "description": "在 DSH 对话中生图与改图：支持 Gemini、OpenAI、Seedream、DashScope、ComfyUI 与订阅渠道，Key 与模型在设置卡片中管理。"
+    "title": "图像与视频生成",
+    "description": "在 DSH 对话中生图、改图与生成视频：图片支持 Gemini、OpenAI、Seedream、DashScope、ComfyUI 与订阅渠道；视频接入移动云 Token Plan，可选 video-auto、doubao-seedance-2.0、doubao-seedance-2.5，支持文生视频以及首帧、首尾帧和参考图图生视频。"
   }
 }

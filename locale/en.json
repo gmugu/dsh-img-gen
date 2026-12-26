@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Image Generation",
-    "description": "Generate and edit images in DSH conversations with Gemini, OpenAI, Seedream, DashScope, ComfyUI, or a logged-in subscription account, configured from a settings card."
+    "title": "Image & Video Generation",
+    "description": "Generate and edit images in DSH conversations, and generate videos with mobile-cloud Token Plan: choose video-auto, doubao-seedance-2.0, or doubao-seedance-2.5 for text-to-video plus first-frame, first/last-frame, and reference-image image-to-video."
   }
 }

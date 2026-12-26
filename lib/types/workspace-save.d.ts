@@ -25,6 +25,14 @@ export declare function workspaceImageName(attachmentId: string, mediaType: Imag
  * @throws when the folder would escape the workspace root.
  */
 export declare function workspaceImageDir(workspaceRoot: string, folder: string | undefined): string;
+/** True when `child` equals `parent` or lives underneath it (lexically). */
+export declare function containsPath(parent: string, child: string): boolean;
+/**
+ * Real path of the closest existing ancestor of `dir` (inclusive). Walking up
+ * lets us validate symlinked folder segments before creating anything under
+ * them.
+ */
+export declare function nearestExistingRealPath(dir: string): Promise<string>;
 /**
  * Write one generated image durably under the session workspace.
  *

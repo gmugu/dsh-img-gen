@@ -39,6 +39,7 @@ import {
 } from '../shared.js'
 import { validateComfyUIWorkflowJson } from '../comfyui-workflow.js'
 import type { LocaleService } from './locale.js'
+import { VIDEO_SETTINGS_SECTION_ID, VideoGenerationSettingsCard } from './video-settings.js'
 
 type Provider = ImageProvider
 interface ImageSettings {
@@ -702,7 +703,7 @@ const STYLE = `
 /** Required browser services. */
 export const inject = ['slots', 'connection', 'remote', 'configForms', 'locale']
 
-/** Mount the settings card, generated-image card, and native conversation gallery view. */
+/** Mount the image and video settings sections. */
 export function apply(ctx: Context): void {
   // DSH 0.1.6+ exposes settings forms through the shared `configForms`
   // service, keyed by the profile entry id from cordis.patch.yml.
@@ -754,7 +755,7 @@ export function apply(ctx: Context): void {
   //
   // 'settings.section' survived that removal, renders in Settings, and is also
   // the entry the Plugins page shows for the bundle this package declares, so
-  // one registration keeps the card reachable from both surfaces. The shell owns
+  // one registration per card keeps each section reachable from both surfaces. The shell owns
   // modal visibility and navigation and passes only `close`; the entry owns its
   // whole content, which is why this card still draws its own title and body.
   //
@@ -771,6 +772,13 @@ export function apply(ctx: Context): void {
       label: () => (locale?.getSnapshot?.()?.active?.startsWith('en') ? 'Image generation' : '图像生成'),
       inject: injectSettingsFace,
     }, ImageGenerationSettingsCard))
+    ;(owner.slots.inject as (key: string, factory: () => () => void) => void)('settings.section', () => ownerRegister({
+      name: 'settings.section',
+      id: VIDEO_SETTINGS_SECTION_ID,
+      order: 31,
+      label: () => (locale?.getSnapshot?.()?.active?.startsWith('en') ? 'Video generation' : '视频生成'),
+      inject: injectSettingsFace,
+    }, VideoGenerationSettingsCard))
   }
   // Credentials resolve through a mutable holder: hosts expose the service
   // synchronously (probed now) or later (deferred inject below). The card and

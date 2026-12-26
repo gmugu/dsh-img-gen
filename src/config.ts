@@ -40,6 +40,22 @@ import {
   type ComfyUIWorkflowEntry,
   type ImageProvider,
 } from './shared.js'
+import {
+  DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_DURATION_SECONDS,
+  DEFAULT_VIDEO_GENERATE_AUDIO,
+  DEFAULT_VIDEO_MODEL,
+  DEFAULT_VIDEO_RESOLUTION,
+  DEFAULT_VIDEO_TIMEOUT_MS,
+  DEFAULT_VIDEO_WATERMARK,
+  DEFAULT_VIDEO_WORKSPACE_FOLDER,
+  VIDEO_ASPECT_RATIOS,
+  VIDEO_MODELS,
+  VIDEO_RESOLUTIONS,
+  type VideoAspectRatio,
+  type VideoModel,
+  type VideoResolution,
+} from './video-shared.js'
 
 export {
   ARK_BACKGROUND_MODES,
@@ -152,6 +168,22 @@ export interface Config {
   saveToWorkspace?: boolean
   /** Workspace subfolder for generated images; empty means the workspace root. */
   workspaceFolder?: string
+  /** Default Token Plan video model: video-auto or a concrete Seedance id. */
+  videoModel?: VideoModel
+  /** Default output ratio for text-to-video requests. */
+  videoAspectRatio?: VideoAspectRatio
+  /** Default output resolution for both video tools. */
+  videoResolution?: VideoResolution
+  /** Default duration in seconds; -1 asks the model to choose. */
+  videoDurationSeconds?: number
+  /** Whether the generated video should contain audio. */
+  videoGenerateAudio?: boolean
+  /** Whether the provider stamps its watermark. */
+  videoWatermark?: boolean
+  /** Maximum time spent waiting for one remote video task. */
+  videoTimeoutMs?: number
+  /** Workspace subfolder for generated videos; empty means the workspace root. */
+  videoWorkspaceFolder?: string
 }
 
 /**
@@ -191,6 +223,14 @@ export const Config: z<Config> = z.object({
   comfyuiTimeoutMs: z.number().min(1_000).max(3_600_000).default(DEFAULT_COMFYUI_TIMEOUT_MS),
   saveToWorkspace: z.boolean().default(true),
   workspaceFolder: z.string().default(DEFAULT_WORKSPACE_FOLDER),
+  videoModel: z.union(VIDEO_MODELS).default(DEFAULT_VIDEO_MODEL),
+  videoAspectRatio: z.union(VIDEO_ASPECT_RATIOS).default(DEFAULT_VIDEO_ASPECT_RATIO),
+  videoResolution: z.union(VIDEO_RESOLUTIONS).default(DEFAULT_VIDEO_RESOLUTION),
+  videoDurationSeconds: z.number().min(-1).max(30).default(DEFAULT_VIDEO_DURATION_SECONDS),
+  videoGenerateAudio: z.boolean().default(DEFAULT_VIDEO_GENERATE_AUDIO),
+  videoWatermark: z.boolean().default(DEFAULT_VIDEO_WATERMARK),
+  videoTimeoutMs: z.number().min(60_000).max(3_600_000).default(DEFAULT_VIDEO_TIMEOUT_MS),
+  videoWorkspaceFolder: z.string().default(DEFAULT_VIDEO_WORKSPACE_FOLDER),
 }).volatile() as unknown as z<Config>
 
 /** Resolve exactly one provider profile for a tool call. */

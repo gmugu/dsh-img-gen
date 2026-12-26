@@ -69,7 +69,7 @@ describe('image tool registration', () => {
   it('disables the schema-generated settings page (the bundle ships its own card)', () => {
     const { ctx, tools, configure } = harnessContext()
     apply(ctx, { provider: 'google', saveToWorkspace: false })
-    expect(tools.map(tool => tool.name)).toEqual(['generate_image', 'edit_image'])
+    expect(tools.map(tool => tool.name)).toEqual(['generate_image', 'edit_image', 'generate_video', 'image_to_video'])
     expect(configure).toHaveBeenCalledTimes(1)
     const [presentation] = configure.mock.calls[0] as unknown as [{ auto?: boolean }]
     expect(presentation).toEqual({ auto: false })
@@ -93,13 +93,13 @@ describe('image tool registration', () => {
       logger: { warn: vi.fn() },
     } as unknown as Context
     apply(ctx, { provider: 'google', saveToWorkspace: false })
-    expect(tools.map(tool => tool.name)).toEqual(['generate_image', 'edit_image'])
+    expect(tools.map(tool => tool.name)).toEqual(['generate_image', 'edit_image', 'generate_video', 'image_to_video'])
   })
 
-  it('registers generate_image and edit_image only', () => {
+  it('registers the image and video tools', () => {
     const { ctx, tools } = harnessContext()
     apply(ctx, { provider: 'google', saveToWorkspace: false })
-    expect(tools.map(tool => tool.name)).toEqual(['generate_image', 'edit_image'])
+    expect(tools.map(tool => tool.name)).toEqual(['generate_image', 'edit_image', 'generate_video', 'image_to_video'])
   })
 
   it('declares the ComfyUI seed in both tool output schemas', () => {

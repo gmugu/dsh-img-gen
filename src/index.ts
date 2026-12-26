@@ -17,6 +17,7 @@ import { editSeedreamImage } from './seedream.js'
 import { generateSubscriptionImage, registerSubscriptionRoutes, SubscriptionManager } from './subscription.js'
 import { IMAGE_PROVIDERS, TEST_CONNECTION_ROUTE, alibabaAspectSize, alibabaEditSize, mergeComfyUIPrompt, sizeMismatch, type ImageProvider } from './shared.js'
 import { serveTestConnection } from './test-route.js'
+import { registerVideoTools } from './video-tools.js'
 import { saveImageToWorkspace } from './workspace-save.js'
 
 export { Config } from './config.js'
@@ -262,6 +263,10 @@ export function apply(ctx: Context, config: Config = {}): void {
     },
     presentResult: (_args, result) => imagePresentation(result),
   }))
+
+  // Video generation is a separate tool family: it resolves its own provider,
+  // credentials, and workspace saver and never goes through an image adapter.
+  registerVideoTools(ctx, current)
 }
 
 function imageOutput(verb: 'Generated' | 'Edited') {

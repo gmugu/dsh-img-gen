@@ -9,7 +9,15 @@ import { CLOUD_CREDENTIAL_REFS, PROVIDER_DISPLAY_NAMES, type CloudImageProvider 
  * and a whitespace-only key is never sent to a provider.
  */
 export async function resolveApiKey(ctx: Context, provider: CloudImageProvider): Promise<string | undefined> {
-  const credential = await ctx.credentials.resolve(credentialRef(CLOUD_CREDENTIAL_REFS[provider]))
+  return resolveCredentialValue(ctx, credentialRef(CLOUD_CREDENTIAL_REFS[provider]))
+}
+
+/**
+ * Resolve any stored credential reference to a non-blank value. Shared by the
+ * image and video routes so both treat whitespace and empty values as absent.
+ */
+export async function resolveCredentialValue(ctx: Context, ref: string): Promise<string | undefined> {
+  const credential = await ctx.credentials.resolve(credentialRef(ref))
   const value = credential?.value.trim() ?? ''
   return value.length > 0 ? value : undefined
 }

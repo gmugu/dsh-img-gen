@@ -2,7 +2,7 @@
 
 # 🎨 dsh-image-gen（精简 fork）
 
-### 只保留「对话生图 / 图生图」+ 设置页，去掉画布与工作台
+### 「对话生图 / 图生图 / 视频生成」+ 设置页，去掉画布与工作台
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-f5c542?style=flat-square" alt="License: Apache-2.0" /></a>
@@ -15,10 +15,11 @@
 
 > **这是什么**：本仓库是 [shanliuling/dsh-image-gen](https://github.com/shanliuling/dsh-image-gen) **v0.6.10** 的精简 fork
 > （Apache-2.0）。上游同时提供"对话生图"和"AI 创作画布 / Studio 工作台 / 灵感库 / 图库"两套用法；
-> 本 fork **只保留前者**：两个 Agent 工具、全部云 Provider、订阅通道、以及设置配置页。
+> 本 fork **只保留前者**：对话工具（生图、改图、文生视频、图生视频）、全部图片云 Provider、移动云视频 Provider、订阅通道，以及设置配置页。
 >
-> **保留**：`generate_image` / `edit_image`、7 家云 Provider + 本地 ComfyUI、订阅免 Key 通道、
+> **保留**：`generate_image` / `edit_image` / `generate_video` / `image_to_video`、图片云 Provider + 本地 ComfyUI、订阅免 Key 通道、
 > DSH 凭据（BYOK）、图生图多图参考、设置页配置卡片、生成的图片自动落盘到工作区。
+> 本 fork 另外接入了**移动云 Token Plan 视频生成**：可在设置或每次工具调用里选择 `video-auto`（自动路由）或 Seedance 2.0 / 2.5 具体型号，覆盖文生视频以及首帧、首尾帧、参考图图生视频。
 >
 > **移除**：无限画布（含 `canvas_state` / `view_canvas` 两个工具）、Studio 工作台、灵感库、图库（画廊）、
 > 对话内自定义图卡与版本切换、输入栏 provider 快速切换胶囊。
@@ -39,7 +40,7 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 ```
 
 装完**完全退出并重启 DSH**（不是刷新页面），然后确认配置入口出现：
-**设置 → 图像生成**。按 DSH 的惯例，同一张卡片也会出现在**插件页 → dsh-image-gen**（组合包页面）里，
+**设置 → 图像生成** 和 **设置 → 视频生成**。按 DSH 的惯例，同一组卡片也会出现在**插件页 → dsh-image-gen**（组合包页面）里，
 两处渲染的是同一个 `settings.section` 条目。
 
 > 0.2.3-alpha.2 起 DSH 删除了「设置 → 内置插件」分区、它的 `@deepseek-ai/dsh-client-ui-settings-plugins`
@@ -80,12 +81,38 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 
 > 各家默认模型、默认端点、以及更细的参数说明见[上游 README 的 Provider 支持情况](https://github.com/shanliuling/dsh-image-gen#provider-支持情况)。
 
+## 视频生成（移动云 Token Plan：video-auto / Seedance 2.0 / 2.5）
+
+本 fork 额外提供两个视频工具，图片工具与图片 Provider 行为不变：
+
+| 工具 | 用途 | 输入 |
+| :-- | :-- | :-- |
+| `generate_video` | 文生视频 | `prompt`，可选 `model` / `aspect_ratio` / `resolution` / `duration` / `generate_audio` / `watermark` |
+| `image_to_video` | 图生视频 | `prompt`、`mode`、图片选择器，以及同样的输出参数 |
+
+`image_to_video` 的三种模式互斥：`first_frame` 恰好 1 张图；`first_last` 恰好 2 张图（按首帧、尾帧顺序）；`reference` 使用全部选中图片作参考（参考图上限：`video-auto` 10 张、Seedance 2.0 9 张、Seedance 2.5 30 张）。图片选择器与 `edit_image` 一致：可直接使用当前消息里的内联图片、`source_attachment_id(s)`，或工作区内的 `source_path(s)`；不传选择器时优先取最新一条带图的人类消息。图生视频固定发送 `ratio: "adaptive"`，画面比例跟随源图片。选中的本地图片会以 Base64 data URI 内联提交，不需要公网图床。
+
+设置入口是 **设置 → 视频生成**：
+
+- 网关固定为 `https://moma.cmecloud.cn/tokenplan`，不需要在设置里填写。**视频模型可选**，设置页的“视频模型”会写入默认值，工具调用还可用 `model` 按次覆盖：
+  - `video-auto`：自动路由，走 `POST /api/v1/services/aigc/video-generation/video-synthesis` 与 `GET /api/v1/tasks/{id}`；时长 2–30 秒或 `-1`，参考图最多 10 张。
+  - `doubao-seedance-2.0`：Seedance 2.0 专用接口，走 `POST|GET /api/v3/contents/generations/tasks`；时长 4–15 秒或 `-1`，参考图最多 9 张。
+  - `doubao-seedance-2.5`：Seedance 2.5 专用接口，同样走 `/api/v3/contents/generations/tasks`；时长 4–30 秒或 `-1`，参考图最多 30 张。
+- 三条路由都在 Token Plan 网关下，并且都使用 `YIDONG_API_KEY`——与“移动”聊天 Provider 是同一把 Token Plan Key，从 Token Plan 额度扣；在设置卡里修改会同时影响聊天，环境变量来源时为只读。之前移除的 AICC 直连是网关外的 `/api/v3`、需要单独的 AICC 额度；现在的 Seedance 2.0/2.5 走 `/tokenplan/api/v3`，属于 Token Plan。
+- `video-auto` 请求头带 `X-DashScope-Async: enable`；Seedance 具体型号使用标准的异步任务创建/查询协议。可设默认模型、文生视频默认画幅、默认分辨率/时长/音频/水印、任务等待超时和视频工作区子目录。
+
+任务创建不会自动重试，避免重复扣费；`video-auto` 没有公开的取消调用，Seedance 具体型号在等待超时或本地取消时会尽力取消仍在排队的任务。**视频始终保存到会话工作区**（默认 `dsh-video-gen/`，不受图片保存开关影响）。DSH 当前没有视频内容块，因此视频不会像图片那样内嵌在对话中：结果文本会给出保存路径，Agent 可用 `present` 呈现文件，或你在工作区里打开。图片/视频的失败信息会保留任务 ID；已成功但下载失败时还保留临时视频地址，便于手动取回。
+
+本轮不支持参考视频/参考音频、视频编辑、批量生成或其他视频 Provider；视频设置卡也没有“测试连接 / 拉取模型”。
+
+接口依据：[Token Plan 团队版套餐接入地址](https://ecloud.10086.cn/op-help-center/doc/article/100418)、[video-auto 视频生成 API 调用手册](https://ecloud.10086.cn/op-help-center/doc/article/103009)、[Seedance 2.0/2.5 非加密调用](https://ecloud.10086.cn/op-help-center/doc/article/100962)、[Token Plan 团队版介绍](https://ecloud.10086.cn/op-help-center/doc/article/102360)。
+
 ## 本 fork 与上游的差异
 
 1. **界面**：只保留设置配置页（座位 `settings.section`，0.2.3-alpha.2 起 DSH 删除了
    `settings.plugins.tab` 及其宿主包）；
    移除画布/工作台/灵感库/图库/对话图卡/provider pill 及其全部 UI-only HTTP 路由。
-2. **工具**：只注册 `generate_image` 与 `edit_image`。
+2. **工具**：保留 `generate_image` 与 `edit_image`，并新增 `generate_video` 与 `image_to_video`（移动云 Token Plan）。
 3. **依赖**：不再需要 tldraw / lucide-react 等界面依赖。
 4. **两处行为增强**（上游没有，便于受限网关与更好用的模型下拉）：
    - 「测试连接 / 拉取模型」在端点没有原生 `/models` 路由时（例如 Qwen Token Plan MaaS 网关），
@@ -99,7 +126,7 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 
 ## 常见问题
 
-- **配置入口找不到**：本 fork 只注册 `settings.section` 座位（**设置 → 图像生成**，同一张卡片也在插件页的
+- **配置入口找不到**：本 fork 只使用 `settings.section` 座位（**设置 → 图像生成** 和 **设置 → 视频生成**，对应卡片也在插件页的
   dsh-image-gen 组合包页面里），需要 DSH ≥ 0.2.2-rc.1。0.2.3-alpha.2 起 DSH 删除了
   `settings.plugins.tab`（「设置 → 内置插件」分区），0.6.11-local.2 及更早版本注册的就是它，
   在新版上会**静默不显示**——升级到 0.6.11-local.3 并**完全重启** DSH 即可。

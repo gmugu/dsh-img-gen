@@ -95,7 +95,7 @@ type SettingsCardProps = PropsRuntime<'settings.section'> & InjectFace<SettingsF
 export declare function routeUrl(path: string): string;
 /** Required browser services. */
 export declare const inject: string[];
-/** Mount the settings card, generated-image card, and native conversation gallery view. */
+/** Mount the image and video settings sections. */
 export declare function apply(ctx: Context): void;
 /** Edit each provider independently, pick an explicit default, and verify keys inline. */
 export declare function ImageGenerationSettingsCard(props: SettingsCardProps): import("react").JSX.Element;

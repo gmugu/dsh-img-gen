@@ -20,4 +20,5 @@ lib/types/**/*.js.map
 
 # Generated locally by the plugin itself / by manual verification: never ship.
 dsh-image-gen/
+dsh-video-gen/
 .probe/

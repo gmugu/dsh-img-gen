@@ -1,7 +1,7 @@
 {
   "name": "dsh-image-gen",
-  "version": "0.6.11-local.3",
-  "description": "Image generation for DeepSeek Harness without the workbench: conversation generate/edit plus the settings card. Local trim of shanliuling/dsh-image-gen.",
+  "version": "0.7.0-local.5",
+  "description": "Image and video generation for DeepSeek Harness without the workbench: conversation generate/edit plus the settings cards. Local trim of shanliuling/dsh-image-gen with mobile-cloud Token Plan video generation, including selectable Seedance 2.0 and 2.5 models.",
   "type": "module",
   "author": "shanliuling (upstream); local trim",
   "private": true,
@@ -73,6 +73,14 @@
     "ai-agent",
     "image-generation",
     "ai-image-generation",
+    "video-generation",
+    "text-to-video",
+    "image-to-video",
+    "seedance",
+    "mobile-cloud",
+    "ecloud",
+    "token-plan",
+    "video-auto",
     "multimodal",
     "gemini",
     "openai",
@@ -91,17 +99,13 @@
     "@deepseek-ai/cordis": ">=4.1.0 <5",
     "@deepseek-ai/dsh-credentials": "^0.3.0-rc.4",
     "@deepseek-ai/dsh-tools": "^0.3.0-rc.4",
-    "@deepseek-ai/schemastery": ">=3.19.0 <4",
-    "react": "^19.3.1"
+    "@deepseek-ai/schemastery": ">=3.19.0 <4"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
       "optional": true
     },
     "@deepseek-ai/schemastery": {
-      "optional": true
-    },
-    "react": {
       "optional": true
     }
   },

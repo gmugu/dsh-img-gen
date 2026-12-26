@@ -57,7 +57,7 @@ export function workspaceImageDir(workspaceRoot: string, folder: string | undefi
 }
 
 /** True when `child` equals `parent` or lives underneath it (lexically). */
-function containsPath(parent: string, child: string): boolean {
+export function containsPath(parent: string, child: string): boolean {
   const rel = relative(parent, child)
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
 }
@@ -67,7 +67,7 @@ function containsPath(parent: string, child: string): boolean {
  * lets us validate symlinked folder segments before creating anything under
  * them.
  */
-async function nearestExistingRealPath(dir: string): Promise<string> {
+export async function nearestExistingRealPath(dir: string): Promise<string> {
   let probe = dir
   for (;;) {
     try {

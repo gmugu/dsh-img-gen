@@ -1,6 +1,7 @@
 /** User-facing configuration for supported image providers. */
 import z from '@deepseek-ai/schemastery';
 import { ARK_BACKGROUND_MODES, ARK_OUTPUT_FORMATS, DEFAULT_DASHSCOPE_ENDPOINT, DEFAULT_DASHSCOPE_MODEL, DEFAULT_DASHSCOPE_SIZE, DEFAULT_COMFYUI_BASE_URL, DEFAULT_COMFYUI_TIMEOUT_MS, DEFAULT_COMFYUI_WORKFLOW_LABEL, DEFAULT_GOOGLE_ENDPOINT, DEFAULT_GOOGLE_MODEL, DEFAULT_OPENAI_BASE_URL, DEFAULT_OPENAI_MODEL, DEFAULT_QWEN_TOKEN_PLAN_ENDPOINT, DEFAULT_QWEN_TOKEN_PLAN_MODEL, DEFAULT_SEEDREAM_BASE_URL, DEFAULT_SEEDREAM_MODEL, DEFAULT_XAI_BASE_URL, DEFAULT_XAI_MODEL, DEFAULT_ZHIPU_BASE_URL, DEFAULT_ZHIPU_MODEL, DASHSCOPE_API_KEY_ENV, GOOGLE_API_KEY_ENV, IMAGE_PROVIDERS, OPENAI_API_KEY_ENV, OPENAI_COMPAT_API_KEY_ENV, QWEN_TOKEN_PLAN_API_KEY_ENV, SEEDREAM_API_KEY_ENV, XAI_API_KEY_ENV, ZHIPU_API_KEY_ENV, activeComfyUIWorkflow, resolveComfyUIWorkflows, type ArkBackgroundMode, type ArkOutputFormat, type ArkOutputOptions, type ComfyUIWorkflowEntry, type ImageProvider } from './shared.js';
+import { type VideoAspectRatio, type VideoModel, type VideoResolution } from './video-shared.js';
 export { ARK_BACKGROUND_MODES, ARK_OUTPUT_FORMATS, DEFAULT_DASHSCOPE_ENDPOINT, DEFAULT_DASHSCOPE_MODEL, DEFAULT_DASHSCOPE_SIZE, DEFAULT_COMFYUI_BASE_URL, DEFAULT_COMFYUI_TIMEOUT_MS, DEFAULT_COMFYUI_WORKFLOW_LABEL, DEFAULT_GOOGLE_ENDPOINT, DEFAULT_GOOGLE_MODEL, DEFAULT_OPENAI_BASE_URL, DEFAULT_OPENAI_MODEL, DEFAULT_QWEN_TOKEN_PLAN_ENDPOINT, DEFAULT_QWEN_TOKEN_PLAN_MODEL, DEFAULT_SEEDREAM_BASE_URL, DEFAULT_SEEDREAM_MODEL, DEFAULT_XAI_BASE_URL, DEFAULT_XAI_MODEL, DEFAULT_ZHIPU_BASE_URL, DEFAULT_ZHIPU_MODEL, DASHSCOPE_API_KEY_ENV, GOOGLE_API_KEY_ENV, IMAGE_PROVIDERS, OPENAI_API_KEY_ENV, OPENAI_COMPAT_API_KEY_ENV, QWEN_TOKEN_PLAN_API_KEY_ENV, SEEDREAM_API_KEY_ENV, XAI_API_KEY_ENV, ZHIPU_API_KEY_ENV, activeComfyUIWorkflow, resolveComfyUIWorkflows, type ArkBackgroundMode, type ArkOutputFormat, type ArkOutputOptions, type ComfyUIWorkflowEntry, type ImageProvider, };
 /** Default workspace subfolder that receives generated image files. */
 export declare const DEFAULT_WORKSPACE_FOLDER = "dsh-image-gen";
@@ -72,6 +73,22 @@ export interface Config {
     saveToWorkspace?: boolean;
     /** Workspace subfolder for generated images; empty means the workspace root. */
     workspaceFolder?: string;
+    /** Default Token Plan video model: video-auto or a concrete Seedance id. */
+    videoModel?: VideoModel;
+    /** Default output ratio for text-to-video requests. */
+    videoAspectRatio?: VideoAspectRatio;
+    /** Default output resolution for both video tools. */
+    videoResolution?: VideoResolution;
+    /** Default duration in seconds; -1 asks the model to choose. */
+    videoDurationSeconds?: number;
+    /** Whether the generated video should contain audio. */
+    videoGenerateAudio?: boolean;
+    /** Whether the provider stamps its watermark. */
+    videoWatermark?: boolean;
+    /** Maximum time spent waiting for one remote video task. */
+    videoTimeoutMs?: number;
+    /** Workspace subfolder for generated videos; empty means the workspace root. */
+    videoWorkspaceFolder?: string;
 }
 /**
  * Cordis configuration schema. The root is volatile: DSH 0.1.6+ derives the

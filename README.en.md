@@ -2,7 +2,7 @@
 
 # 🎨 dsh-image-gen (trimmed fork)
 
-### Conversation generation/editing + the settings card — no canvas, no workbench
+### Conversation image generation/editing, video generation, and the settings cards — no canvas, no workbench
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-f5c542?style=flat-square" alt="License: Apache-2.0" /></a>
@@ -17,9 +17,12 @@
 > **v0.6.10** (Apache-2.0). Upstream ships both in-chat generation and a full creative workbench
 > (infinite canvas, Studio, inspiration library, gallery); this fork keeps **only the former**.
 >
-> **Kept**: `generate_image` / `edit_image`, all cloud providers plus local ComfyUI, the subscription
+> **Kept**: `generate_image` / `edit_image`, all image cloud providers plus local ComfyUI, the subscription
 > (no-API-key) channels, DSH Credentials (BYOK), multi-reference editing, the settings configuration
-> page, and automatic saving of generated images into the session workspace.
+> pages, and automatic saving of generated images into the session workspace. This fork also adds
+> **mobile-cloud Token Plan video generation**: select `video-auto` (automatic router) or a concrete
+> Seedance 2.0 / 2.5 model per settings or per call, covering text-to-video and first-frame,
+> first/last-frame, and reference-image image-to-video through `generate_video` and `image_to_video`.
 >
 > **Removed**: the infinite canvas (and the `canvas_state` / `view_canvas` tools), Studio, the
 > inspiration library, the gallery view, the in-chat image cards/version switcher, and the composer
@@ -42,9 +45,9 @@ needs **no build step**:
 dsh plugin --profile <your profile> add github:gmugu/dsh-img-gen
 ```
 
-Then **fully quit and restart DSH** (not a page refresh). The configuration page appears at
-**Settings → Image generation**. As DSH documents it, the same card also appears on the Plugins page
-under the `dsh-image-gen` bundle — both render the one `settings.section` entry.
+Then **fully quit and restart DSH** (not a page refresh). The configuration pages appear at
+**Settings → Image generation** and **Settings → Video generation**. As DSH documents it, the same
+cards also appear on the Plugins page under the `dsh-image-gen` bundle.
 
 > DSH 0.2.3-alpha.2 removed the Settings → Built-in plugins section, its
 > `@deepseek-ai/dsh-client-ui-settings-plugins` package, and the `settings.plugins.tab` seat. Since
@@ -79,12 +82,38 @@ under the `dsh-image-gen` bundle — both render the one `settings.section` entr
 | Local ComfyUI | ✅ | ✅ (one) | Needs a reachable base URL and an API-format workflow containing `{{prompt}}` |
 | Subscription (ChatGPT / Grok / Google) | ✅ | ✅ | Sign in from the settings page; no API key; up to 5 reference images for editing |
 
+## Video generation (Mobile Cloud Token Plan: video-auto / Seedance 2.0 / 2.5)
+
+This fork adds two video tools; the image tools and image providers are unchanged.
+
+| Tool | Purpose | Input |
+| :-- | :-- | :-- |
+| `generate_video` | Text-to-video | `prompt` plus optional `model`, `aspect_ratio`, `resolution`, `duration`, `generate_audio`, `watermark` |
+| `image_to_video` | Image-to-video | `prompt`, `mode`, image selectors, and the same output controls |
+
+The `image_to_video` modes are mutually exclusive: `first_frame` takes exactly one image; `first_last` takes exactly two images in first,last order; `reference` uses every selected image as a reference (up to 10 for `video-auto`, 9 for Seedance 2.0, or 30 for Seedance 2.5). Selectors match `edit_image`: inline images from the current message, `source_attachment_id(s)`, or workspace `source_path(s)`. Without a selector the newest image-bearing human message is used. Image-conditioned calls always send `ratio: "adaptive"`, so the framing follows the source images. Selected local images are submitted inline as Base64 data URIs; no public image host is needed.
+
+Configure it under **Settings → Video generation**:
+
+- Uses the fixed gateway `https://moma.cmecloud.cn/tokenplan`, so there is no gateway field in the settings card. The **video model is selectable**: the settings card sets the default, and a tool call can override it with `model`:
+  - `video-auto`: automatic routing through `POST /api/v1/services/aigc/video-generation/video-synthesis` and `GET /api/v1/tasks/{id}`; 2–30 seconds or `-1`, up to 10 reference images.
+  - `doubao-seedance-2.0`: the Seedance 2.0 model route through `POST|GET /api/v3/contents/generations/tasks`; 4–15 seconds or `-1`, up to 9 reference images.
+  - `doubao-seedance-2.5`: the Seedance 2.5 model route through the same `/api/v3/contents/generations/tasks`; 4–30 seconds or `-1`, up to 30 reference images.
+- All three routes live under the Token Plan gateway and use `YIDONG_API_KEY`, the same Token Plan key as the Mobile chat provider, billed to Token Plan. Changing it in the settings card also changes chat; an environment-supplied key is read-only. The removed AICC direct mode used a non-Token-Plan `/api/v3` route and separate AICC quota; these Seedance 2.0 / 2.5 models use `/tokenplan/api/v3` and are covered by Token Plan.
+- `video-auto` requests carry `X-DashScope-Async: enable`; concrete Seedance models use the standard asynchronous task create/query protocol. Defaults cover the model, text-to-video aspect ratio, resolution, duration, audio, watermark, task wait timeout, and video workspace folder.
+
+Task creation is never retried automatically, so a timeout cannot double-charge. `video-auto` publishes no cancel call; the Seedance model routes best-effort cancel a still-queued task on a local timeout or abort. **Videos are always saved into the session workspace** (default `dsh-video-gen/`, independent of the image save toggle). DSH currently has no video content block, so videos are not embedded in the chat like images: the result tells the agent the saved path, and the agent can present the file with `present` or tell the user where it is. Failures retain the task id; a succeeded task whose download fails also retains the temporary video URL so the result can be recovered manually.
+
+Reference videos/audio, video editing, batch generation, and other video providers are out of scope for this iteration. The video settings card also has no connection-test or model-pull action.
+
+API basis: [Token Plan team access addresses](https://ecloud.10086.cn/op-help-center/doc/article/100418), [video-auto video generation API](https://ecloud.10086.cn/op-help-center/doc/article/103009), [Seedance 2.0/2.5 non-encrypted calls](https://ecloud.10086.cn/op-help-center/doc/article/100962), and [Token Plan team edition](https://ecloud.10086.cn/op-help-center/doc/article/102360).
+
 ## Differences from upstream
 
 1. **UI**: only the settings card remains (`settings.section` seat; DSH 0.2.3-alpha.2 removed
    `settings.plugins.tab` together with its host package); the canvas/workbench/inspiration/gallery/in-chat cards and
    the composer pill — and all their UI-only HTTP routes — are gone.
-2. **Tools**: only `generate_image` and `edit_image` are registered.
+2. **Tools**: `generate_image` and `edit_image` are kept, and `generate_video` / `image_to_video` (mobile-cloud Token Plan) are added.
 3. **Dependencies**: no tldraw / lucide-react.
 4. **Two behavioural additions** not present upstream: the connection probe and model pull fall back to
    the OpenAI-style catalog (`<origin>/compatible-mode/v1/models`) when an endpoint serves no native

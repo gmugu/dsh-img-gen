@@ -38,6 +38,8 @@ export declare function resolveReferenceImage(input: {
     sourcePath?: string;
     maxBytes?: number;
     signal: AbortSignal;
+    /** Tool name used in error messages; defaults to the historical `edit_image`. */
+    operation?: string;
 }): Promise<ResolvedReferenceImage>;
 /**
  * Resolve one or more edit references while keeping every DSH-specific detail
@@ -53,6 +55,8 @@ export declare function resolveReferenceImages(input: {
     sourcePaths?: readonly string[];
     maxBytes?: number;
     signal: AbortSignal;
+    /** Tool name used in error messages; defaults to the historical `edit_image`. */
+    operation?: string;
 }): Promise<ResolvedReferenceImage[]>;
 /** Find images in caller order, or every image in the newest image-bearing message. */
 export declare function findReferenceImages(messages: readonly Message[], sourceAttachmentIds?: readonly string[]): ImageAttachmentRef[];

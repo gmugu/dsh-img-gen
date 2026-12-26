@@ -7,6 +7,11 @@ import { type CloudImageProvider } from './shared.js';
  */
 export declare function resolveApiKey(ctx: Context, provider: CloudImageProvider): Promise<string | undefined>;
 /**
+ * Resolve any stored credential reference to a non-blank value. Shared by the
+ * image and video routes so both treat whitespace and empty values as absent.
+ */
+export declare function resolveCredentialValue(ctx: Context, ref: string): Promise<string | undefined>;
+/**
  * Resolve one provider's API key or fail with a user-facing message that says
  * where to configure it. Passing `tool` selects the Agent-facing English
  * wording; without it the message is the browser-facing Chinese one used by
