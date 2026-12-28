@@ -99,7 +99,7 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
   - `doubao-seedance-2.0`：Seedance 2.0 专用接口，走 `POST|GET /api/v3/contents/generations/tasks`；时长 4–15 秒或 `-1`，参考图最多 9 张。
   - `doubao-seedance-2.5`：Seedance 2.5 专用接口，同样走 `/api/v3/contents/generations/tasks`；时长 4–30 秒或 `-1`，参考图最多 30 张。
 - `video-auto` 另有路由策略：`balance`（均衡，默认）或 `quality`（效果优先），设置页可设默认值，工具调用可用 `route_rule` 按次覆盖。它只对 `video-auto` 生效，Seedance 2.0/2.5 不接受这个参数。官方费率中效果优先约是均衡的 1.875 倍。
-- 三条路由都在 Token Plan 网关下，并且都使用 `YIDONG_API_KEY`——与“移动”聊天 Provider 是同一把 Token Plan Key，从 Token Plan 额度扣；在设置卡里修改会同时影响聊天，环境变量来源时为只读。之前移除的 AICC 直连是网关外的 `/api/v3`、需要单独的 AICC 额度；现在的 Seedance 2.0/2.5 走 `/tokenplan/api/v3`，属于 Token Plan。
+- 三条路由都在 Token Plan 网关下，使用视频专属凭据 `YIDONG_VIDEO_API_KEY`，与聊天 Provider 的 `YIDONG_API_KEY` 分开：视频设置里改 Key 不会影响聊天，反之亦然。额度仍由该 Key 所属的 Token Plan 套餐实例扣；若两把 Key 同属一个实例，则共享该实例额度。之前移除的 AICC 直连是网关外的 `/api/v3`、需要单独的 AICC 额度；现在的 Seedance 2.0/2.5 走 `/tokenplan/api/v3`，属于 Token Plan。
 - `video-auto` 请求头带 `X-DashScope-Async: enable`；Seedance 具体型号使用标准的异步任务创建/查询协议。可设默认模型、文生视频默认画幅、默认分辨率/时长/音频/水印、任务等待超时和视频工作区子目录。
 
 任务创建不会自动重试，避免重复扣费；`video-auto` 没有公开的取消调用，Seedance 具体型号在等待超时或本地取消时会尽力取消仍在排队的任务。**视频始终保存到会话工作区**（默认 `dsh-video-gen/`，不受图片保存开关影响）。DSH 当前没有视频内容块，因此视频不会像图片那样内嵌在对话中：结果文本会给出保存路径，Agent 可用 `present` 呈现文件，或你在工作区里打开。图片/视频的失败信息会保留任务 ID；已成功但下载失败时还保留临时视频地址，便于手动取回。

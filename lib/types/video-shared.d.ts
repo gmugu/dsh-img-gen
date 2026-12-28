@@ -2,8 +2,11 @@
 /** The only video API this bundle calls: Mobile Cloud Token Plan video-auto. */
 export declare const VIDEO_PROVIDER_ID = "ecloud-token-plan";
 export declare const VIDEO_PROVIDER_DISPLAY_NAME = "\u79FB\u52A8\u4E91 Token Plan";
-/** Token Plan video generation shares the key family of the MoMA chat provider. */
-export declare const ECLOUD_TOKEN_PLAN_VIDEO_API_KEY_ENV = "YIDONG_API_KEY";
+/**
+ * Dedicated video-generation credential, independent from the chat provider's
+ * `YIDONG_API_KEY`. Editing one never changes the other.
+ */
+export declare const ECLOUD_TOKEN_PLAN_VIDEO_API_KEY_ENV = "YIDONG_VIDEO_API_KEY";
 /** Token Plan gateway and the auto-router model id. */
 export declare const DEFAULT_ECLOUD_TOKEN_PLAN_BASE_URL = "https://moma.cmecloud.cn/tokenplan";
 export declare const ECLOUD_TOKEN_PLAN_VIDEO_MODEL = "video-auto";

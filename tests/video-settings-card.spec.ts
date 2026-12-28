@@ -105,7 +105,7 @@ describe('video settings card', () => {
     key.type('  sk-video-test  ')
     form.submit()
 
-    await vi.waitFor(() => expect(form.setKey).toHaveBeenCalledWith('YIDONG_API_KEY', 'sk-video-test'))
+    await vi.waitFor(() => expect(form.setKey).toHaveBeenCalledWith('YIDONG_VIDEO_API_KEY', 'sk-video-test'))
     expect(form.setMany).toHaveBeenCalledTimes(1)
     expect(form.setMany.mock.calls[0]?.[0]).toEqual([
       ['videoModel', 'video-auto'],

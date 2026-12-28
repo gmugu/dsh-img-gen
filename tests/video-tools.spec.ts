@@ -177,7 +177,7 @@ describe('generate_video', () => {
     expect(value.savedTo.startsWith(join(workspace, 'dsh-video-gen'))).toBe(true)
     expect(await readFile(value.savedTo)).toEqual(Buffer.from([9, 8, 7, 6]))
     expect(readImage).not.toHaveBeenCalled()
-    expect(resolveCredential).toHaveBeenCalledWith('YIDONG_API_KEY')
+    expect(resolveCredential).toHaveBeenCalledWith('YIDONG_VIDEO_API_KEY')
     expect(submitted()).toEqual({
       model: 'video-auto',
       input: { prompt: 'a slow push-in over a harbour at sunrise' },
@@ -314,7 +314,7 @@ describe('generate_video', () => {
     await expect(toolByName(tools, 'generate_video').execute(
       { prompt: 'x' },
       execAt(workspace),
-    )).rejects.toThrow('generate_video requires the 移动云 Token Plan API key (YIDONG_API_KEY); configure it in Settings > Video generation.')
+    )).rejects.toThrow('generate_video requires the 移动云 Token Plan API key (YIDONG_VIDEO_API_KEY); configure it in Settings > Video generation.')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
