@@ -4,6 +4,7 @@ import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import {
   DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_AUTO_RULE,
   DEFAULT_VIDEO_DURATION_SECONDS,
   DEFAULT_VIDEO_GENERATE_AUDIO,
   DEFAULT_VIDEO_MODEL,
@@ -13,11 +14,14 @@ import {
   DEFAULT_VIDEO_WORKSPACE_FOLDER,
   ECLOUD_TOKEN_PLAN_VIDEO_API_KEY_ENV,
   VIDEO_ASPECT_RATIOS,
+  VIDEO_AUTO_RULES,
   VIDEO_MODELS,
   VIDEO_MODEL_SPECS,
   VIDEO_RESOLUTIONS,
+  isVideoAutoRule,
   isVideoModel,
   type VideoAspectRatio,
+  type VideoAutoRule,
   type VideoModel,
   type VideoResolution,
 } from '../video-shared.js'
@@ -25,6 +29,7 @@ import type { LocaleService } from './locale.js'
 
 interface VideoSettings {
   videoModel?: string
+  videoAutoRule?: string
   videoAspectRatio?: string
   videoResolution?: string
   videoDurationSeconds?: number
@@ -96,6 +101,9 @@ const DICT = {
     model: '视频模型',
     modelAuto: 'video-auto（自动路由）',
     modelHint: 'video-auto 使用自动路由（2–30 秒、参考图最多 10 张）；doubao-seedance-2.0 为 4–15 秒、参考图最多 9 张；doubao-seedance-2.5 为 4–30 秒、参考图最多 30 张。工具调用时可按次覆盖模型。',
+    routeRule: 'video-auto 路由策略',
+    routeBalance: '均衡（默认）',
+    routeQuality: '效果优先',
     defaultsTitle: '默认输出',
     aspectRatio: '文生视频默认画幅',
     aspectRatioHint: '图生视频固定跟随源图片画幅（adaptive）；此默认值只用于文生视频。',
@@ -140,6 +148,9 @@ const DICT = {
     model: 'Video model',
     modelAuto: 'video-auto (auto router)',
     modelHint: 'video-auto uses automatic routing (2–30 seconds, up to 10 reference images); doubao-seedance-2.0 is 4–15 seconds with up to 9 images; doubao-seedance-2.5 is 4–30 seconds with up to 30 images. A tool call can override the model once.',
+    routeRule: 'video-auto routing rule',
+    routeBalance: 'Balance (default)',
+    routeQuality: 'Quality',
     defaultsTitle: 'Output defaults',
     aspectRatio: 'Default text-to-video ratio',
     aspectRatioHint: 'Image-to-video always follows the source framing (adaptive); this default applies only to text-to-video.',
@@ -167,6 +178,7 @@ type DictKey = keyof typeof DICT.zh
 
 interface VideoForm {
   videoModel: VideoModel
+  videoAutoRule: VideoAutoRule
   aspectRatio: VideoAspectRatio
   resolution: VideoResolution
   duration: string
@@ -179,6 +191,7 @@ interface VideoForm {
 function formFrom(value: VideoSettings | undefined): VideoForm {
   return {
     videoModel: modelOf(value?.videoModel),
+    videoAutoRule: autoRuleOf(value?.videoAutoRule),
     aspectRatio: aspectRatioOf(value?.videoAspectRatio),
     resolution: resolutionOf(value?.videoResolution),
     duration: String(value?.videoDurationSeconds ?? DEFAULT_VIDEO_DURATION_SECONDS),
@@ -191,6 +204,10 @@ function formFrom(value: VideoSettings | undefined): VideoForm {
 
 function modelOf(value: string | undefined): VideoModel {
   return isVideoModel(value) ? value : DEFAULT_VIDEO_MODEL
+}
+
+function autoRuleOf(value: string | undefined): VideoAutoRule {
+  return isVideoAutoRule(value) ? value : DEFAULT_VIDEO_AUTO_RULE
 }
 
 function aspectRatioOf(value: string | undefined): VideoAspectRatio {
@@ -284,6 +301,7 @@ export function VideoGenerationSettingsCard(props: SettingsCardProps) {
       setSaving(true)
       const writes: Array<[string, unknown]> = [
         ['videoModel', form.videoModel],
+        ['videoAutoRule', form.videoAutoRule],
         ['videoAspectRatio', form.aspectRatio],
         ['videoResolution', form.resolution],
         ['videoDurationSeconds', duration],
@@ -401,6 +419,21 @@ export function VideoGenerationSettingsCard(props: SettingsCardProps) {
               </select>
               <span className="dsh-ig-hint">{t('modelHint')}</span>
             </label>
+            {form.videoModel === 'video-auto' ? (
+              <label className="dsh-ig-field">
+                <span className="dsh-ig-label">{t('routeRule')}</span>
+                <select
+                  className="dsh-ig-input"
+                  value={form.videoAutoRule}
+                  onChange={event => { updateForm({ videoAutoRule: autoRuleOf(event.target.value) }) }}
+                  disabled={disabled}
+                >
+                  {VIDEO_AUTO_RULES.map(rule => (
+                    <option key={rule} value={rule}>{rule === 'balance' ? t('routeBalance') : t('routeQuality')}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
           </div>
 
           <div className="dsh-ig-section">

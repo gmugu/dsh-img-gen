@@ -88,7 +88,7 @@ This fork adds two video tools; the image tools and image providers are unchange
 
 | Tool | Purpose | Input |
 | :-- | :-- | :-- |
-| `generate_video` | Text-to-video | `prompt` plus optional `model`, `aspect_ratio`, `resolution`, `duration`, `generate_audio`, `watermark` |
+| `generate_video` | Text-to-video | `prompt` plus optional `model`, `route_rule`, `aspect_ratio`, `resolution`, `duration`, `generate_audio`, `watermark` |
 | `image_to_video` | Image-to-video | `prompt`, `mode`, image selectors, and the same output controls |
 
 The `image_to_video` modes are mutually exclusive: `first_frame` takes exactly one image; `first_last` takes exactly two images in first,last order; `reference` uses every selected image as a reference (up to 10 for `video-auto`, 9 for Seedance 2.0, or 30 for Seedance 2.5). Selectors match `edit_image`: inline images from the current message, `source_attachment_id(s)`, or workspace `source_path(s)`. Without a selector the newest image-bearing human message is used. Image-conditioned calls always send `ratio: "adaptive"`, so the framing follows the source images. Selected local images are submitted inline as Base64 data URIs; no public image host is needed.
@@ -99,6 +99,7 @@ Configure it under **Settings → Video generation**:
   - `video-auto`: automatic routing through `POST /api/v1/services/aigc/video-generation/video-synthesis` and `GET /api/v1/tasks/{id}`; 2–30 seconds or `-1`, up to 10 reference images.
   - `doubao-seedance-2.0`: the Seedance 2.0 model route through `POST|GET /api/v3/contents/generations/tasks`; 4–15 seconds or `-1`, up to 9 reference images.
   - `doubao-seedance-2.5`: the Seedance 2.5 model route through the same `/api/v3/contents/generations/tasks`; 4–30 seconds or `-1`, up to 30 reference images.
+- `video-auto` also takes a routing rule: `balance` (default) or `quality`; the settings card sets the default and a tool call can override it with `route_rule`. It applies only to `video-auto`; Seedance 2.0/2.5 reject this argument. The official quality rate is about 1.875x the balance rate.
 - All three routes live under the Token Plan gateway and use `YIDONG_API_KEY`, the same Token Plan key as the Mobile chat provider, billed to Token Plan. Changing it in the settings card also changes chat; an environment-supplied key is read-only. The removed AICC direct mode used a non-Token-Plan `/api/v3` route and separate AICC quota; these Seedance 2.0 / 2.5 models use `/tokenplan/api/v3` and are covered by Token Plan.
 - `video-auto` requests carry `X-DashScope-Async: enable`; concrete Seedance models use the standard asynchronous task create/query protocol. Defaults cover the model, text-to-video aspect ratio, resolution, duration, audio, watermark, task wait timeout, and video workspace folder.
 

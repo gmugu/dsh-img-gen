@@ -2,6 +2,7 @@ import type { InjectFace, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/
 import type { LocaleService } from './locale.js';
 interface VideoSettings {
     videoModel?: string;
+    videoAutoRule?: string;
     videoAspectRatio?: string;
     videoResolution?: string;
     videoDurationSeconds?: number;

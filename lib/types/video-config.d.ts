@@ -1,6 +1,6 @@
 /** Resolve the Token Plan video-generation profile for one tool call. */
 import type { Config } from './config.js';
-import { VIDEO_PROVIDER_ID, type VideoApiKind, type VideoAspectRatio, type VideoModel, type VideoResolution } from './video-shared.js';
+import { VIDEO_PROVIDER_ID, type VideoApiKind, type VideoAspectRatio, type VideoAutoRule, type VideoModel, type VideoResolution } from './video-shared.js';
 /** Fully resolved settings for one video call. */
 export interface ResolvedVideoProfile {
     provider: typeof VIDEO_PROVIDER_ID;
@@ -10,6 +10,8 @@ export interface ResolvedVideoProfile {
     model: VideoModel;
     /** Which Token Plan video API the selected model uses. */
     apiKind: VideoApiKind;
+    /** `video-auto` routing rule; absent for Seedance model-specific routes. */
+    routeRule?: VideoAutoRule;
     /** Text-to-video default. Image-conditioned calls always use `adaptive`. */
     aspectRatio: VideoAspectRatio;
     resolution: VideoResolution;
@@ -31,5 +33,5 @@ export declare function isVideoResolution(value: unknown): value is VideoResolut
 /** Validate a duration against the selected model's range. */
 export declare function parseVideoDuration(value: unknown, label?: string, minSeconds?: number, maxSeconds?: number): number;
 /** Resolve the Token Plan video settings and the selected model's route. */
-export declare function resolveVideoProvider(config: Config, modelOverride?: string): ResolvedVideoProfile;
-export type { VideoAspectRatio, VideoModel, VideoResolution };
+export declare function resolveVideoProvider(config: Config, modelOverride?: string, routeRuleOverride?: string): ResolvedVideoProfile;
+export type { VideoAspectRatio, VideoAutoRule, VideoModel, VideoResolution };

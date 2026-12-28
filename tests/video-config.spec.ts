@@ -19,6 +19,7 @@ describe('video provider resolution', () => {
       baseURL: DEFAULT_ECLOUD_TOKEN_PLAN_BASE_URL,
       model: 'video-auto',
       apiKind: 'video-auto',
+      routeRule: 'balance',
       aspectRatio: '16:9',
       resolution: '720p',
       durationSeconds: 5,
@@ -96,6 +97,16 @@ describe('video provider resolution', () => {
     expect(() => parseVideoDuration(16, 'video duration', 4, 15)).toThrow('from 4 to 15 seconds')
   })
 
+  it('selects and validates the video-auto routing rule', () => {
+    expect(resolveVideoProvider({ videoAutoRule: 'quality' })).toMatchObject({ routeRule: 'quality' })
+    expect(resolveVideoProvider({ videoAutoRule: 'quality' }, 'video-auto', 'balance')).toMatchObject({ routeRule: 'balance' })
+    expect(resolveVideoProvider({ videoAutoRule: 'quality' }, 'doubao-seedance-2.5').routeRule).toBeUndefined()
+
+    expect(() => resolveVideoProvider({}, 'video-auto', 'fast')).toThrow('Unsupported video-auto routing rule')
+    expect(() => resolveVideoProvider({}, 'doubao-seedance-2.0', 'quality')).toThrow('route_rule only applies to the video-auto model')
+    expect(() => resolveVideoProvider({ videoAutoRule: 'quality' }, 'doubao-seedance-2.0', 'balance')).toThrow('route_rule only applies')
+  })
+
   it('fills every video default through the volatile config schema', () => {
     const cell = Config({}) as unknown as { get: () => Record<string, unknown> }
     const config = cell.get()
@@ -104,6 +115,7 @@ describe('video provider resolution', () => {
     expect(config.ecloudVideoModel).toBeUndefined()
     expect(config.ecloudTokenPlanBaseURL).toBeUndefined()
     expect(config.videoModel).toBe('video-auto')
+    expect(config.videoAutoRule).toBe('balance')
     expect(config.videoAspectRatio).toBe('16:9')
     expect(config.videoResolution).toBe('720p')
     expect(config.videoDurationSeconds).toBe(5)

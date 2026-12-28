@@ -3,6 +3,7 @@ import type { Config } from './config.js'
 import {
   DEFAULT_ECLOUD_TOKEN_PLAN_BASE_URL,
   DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_AUTO_RULE,
   DEFAULT_VIDEO_DURATION_SECONDS,
   DEFAULT_VIDEO_GENERATE_AUDIO,
   DEFAULT_VIDEO_MODEL,
@@ -11,15 +12,19 @@ import {
   DEFAULT_VIDEO_WATERMARK,
   DEFAULT_VIDEO_WORKSPACE_FOLDER,
   ECLOUD_TOKEN_PLAN_VIDEO_API_KEY_ENV,
+  ECLOUD_TOKEN_PLAN_VIDEO_MODEL,
   VIDEO_ASPECT_RATIOS,
+  VIDEO_AUTO_RULES,
   VIDEO_MODELS,
   VIDEO_MODEL_SPECS,
   VIDEO_PROVIDER_DISPLAY_NAME,
   VIDEO_PROVIDER_ID,
   VIDEO_RESOLUTIONS,
+  isVideoAutoRule,
   isVideoModel,
   type VideoApiKind,
   type VideoAspectRatio,
+  type VideoAutoRule,
   type VideoModel,
   type VideoResolution,
 } from './video-shared.js'
@@ -33,6 +38,8 @@ export interface ResolvedVideoProfile {
   model: VideoModel
   /** Which Token Plan video API the selected model uses. */
   apiKind: VideoApiKind
+  /** `video-auto` routing rule; absent for Seedance model-specific routes. */
+  routeRule?: VideoAutoRule
   /** Text-to-video default. Image-conditioned calls always use `adaptive`. */
   aspectRatio: VideoAspectRatio
   resolution: VideoResolution
@@ -72,13 +79,31 @@ export function parseVideoDuration(
 }
 
 /** Resolve the Token Plan video settings and the selected model's route. */
-export function resolveVideoProvider(config: Config, modelOverride?: string): ResolvedVideoProfile {
+export function resolveVideoProvider(
+  config: Config,
+  modelOverride?: string,
+  routeRuleOverride?: string,
+): ResolvedVideoProfile {
   const override = typeof modelOverride === 'string' ? modelOverride.trim() : ''
   const model = override.length > 0 ? override : config.videoModel ?? DEFAULT_VIDEO_MODEL
   if (!isVideoModel(model)) {
     throw new Error(`Unsupported video model ${JSON.stringify(model)}. Use one of ${VIDEO_MODELS.join(', ')}.`)
   }
   const spec = VIDEO_MODEL_SPECS[model]
+  const ruleOverride = typeof routeRuleOverride === 'string' ? routeRuleOverride.trim() : ''
+  if (ruleOverride.length > 0 && !isVideoAutoRule(ruleOverride)) {
+    throw new Error(`Unsupported video-auto routing rule ${JSON.stringify(ruleOverride)}. Use one of ${VIDEO_AUTO_RULES.join(', ')}.`)
+  }
+  if (ruleOverride.length > 0 && model !== ECLOUD_TOKEN_PLAN_VIDEO_MODEL) {
+    throw new Error(`route_rule only applies to the ${ECLOUD_TOKEN_PLAN_VIDEO_MODEL} model; omit it when using ${model}.`)
+  }
+  const configuredRule = config.videoAutoRule ?? DEFAULT_VIDEO_AUTO_RULE
+  if (!isVideoAutoRule(configuredRule)) {
+    throw new Error(`Invalid video-auto routing rule ${JSON.stringify(configuredRule)}. Use one of ${VIDEO_AUTO_RULES.join(', ')}.`)
+  }
+  const routeRule = model === ECLOUD_TOKEN_PLAN_VIDEO_MODEL
+    ? (ruleOverride.length > 0 ? ruleOverride as VideoAutoRule : configuredRule)
+    : undefined
   const baseURL = DEFAULT_ECLOUD_TOKEN_PLAN_BASE_URL
   const aspectRatio = config.videoAspectRatio ?? DEFAULT_VIDEO_ASPECT_RATIO
   if (!isVideoAspectRatio(aspectRatio)) {
@@ -106,6 +131,7 @@ export function resolveVideoProvider(config: Config, modelOverride?: string): Re
     baseURL,
     model,
     apiKind: spec.kind,
+    ...(routeRule === undefined ? {} : { routeRule }),
     aspectRatio,
     resolution,
     durationSeconds,
@@ -119,4 +145,4 @@ export function resolveVideoProvider(config: Config, modelOverride?: string): Re
   }
 }
 
-export type { VideoAspectRatio, VideoModel, VideoResolution }
+export type { VideoAspectRatio, VideoAutoRule, VideoModel, VideoResolution }

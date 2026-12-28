@@ -87,7 +87,7 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
 
 | 工具 | 用途 | 输入 |
 | :-- | :-- | :-- |
-| `generate_video` | 文生视频 | `prompt`，可选 `model` / `aspect_ratio` / `resolution` / `duration` / `generate_audio` / `watermark` |
+| `generate_video` | 文生视频 | `prompt`，可选 `model` / `route_rule` / `aspect_ratio` / `resolution` / `duration` / `generate_audio` / `watermark` |
 | `image_to_video` | 图生视频 | `prompt`、`mode`、图片选择器，以及同样的输出参数 |
 
 `image_to_video` 的三种模式互斥：`first_frame` 恰好 1 张图；`first_last` 恰好 2 张图（按首帧、尾帧顺序）；`reference` 使用全部选中图片作参考（参考图上限：`video-auto` 10 张、Seedance 2.0 9 张、Seedance 2.5 30 张）。图片选择器与 `edit_image` 一致：可直接使用当前消息里的内联图片、`source_attachment_id(s)`，或工作区内的 `source_path(s)`；不传选择器时优先取最新一条带图的人类消息。图生视频固定发送 `ratio: "adaptive"`，画面比例跟随源图片。选中的本地图片会以 Base64 data URI 内联提交，不需要公网图床。
@@ -98,6 +98,7 @@ dsh plugin --profile <你的 profile> add github:gmugu/dsh-img-gen
   - `video-auto`：自动路由，走 `POST /api/v1/services/aigc/video-generation/video-synthesis` 与 `GET /api/v1/tasks/{id}`；时长 2–30 秒或 `-1`，参考图最多 10 张。
   - `doubao-seedance-2.0`：Seedance 2.0 专用接口，走 `POST|GET /api/v3/contents/generations/tasks`；时长 4–15 秒或 `-1`，参考图最多 9 张。
   - `doubao-seedance-2.5`：Seedance 2.5 专用接口，同样走 `/api/v3/contents/generations/tasks`；时长 4–30 秒或 `-1`，参考图最多 30 张。
+- `video-auto` 另有路由策略：`balance`（均衡，默认）或 `quality`（效果优先），设置页可设默认值，工具调用可用 `route_rule` 按次覆盖。它只对 `video-auto` 生效，Seedance 2.0/2.5 不接受这个参数。官方费率中效果优先约是均衡的 1.875 倍。
 - 三条路由都在 Token Plan 网关下，并且都使用 `YIDONG_API_KEY`——与“移动”聊天 Provider 是同一把 Token Plan Key，从 Token Plan 额度扣；在设置卡里修改会同时影响聊天，环境变量来源时为只读。之前移除的 AICC 直连是网关外的 `/api/v3`、需要单独的 AICC 额度；现在的 Seedance 2.0/2.5 走 `/tokenplan/api/v3`，属于 Token Plan。
 - `video-auto` 请求头带 `X-DashScope-Async: enable`；Seedance 具体型号使用标准的异步任务创建/查询协议。可设默认模型、文生视频默认画幅、默认分辨率/时长/音频/水印、任务等待超时和视频工作区子目录。
 

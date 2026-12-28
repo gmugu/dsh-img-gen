@@ -34,7 +34,7 @@ function text(node: ReactNode): string {
   return 'props' in node ? text((node as Element).props.children) : ''
 }
 
-function harness(options: { writable?: boolean; batch?: boolean } = {}) {
+function harness(options: { writable?: boolean; batch?: boolean; videoModel?: string } = {}) {
   const setKey = vi.fn(async () => ({ ok: true }))
   const setSetting = vi.fn(async () => {})
   const setMany = vi.fn(async (entries: ReadonlyArray<readonly [string, unknown]>) => {
@@ -45,7 +45,8 @@ function harness(options: { writable?: boolean; batch?: boolean } = {}) {
       getSnapshot: () => ({
         writable: options.writable ?? true,
         value: {
-          videoModel: 'video-auto',
+          videoModel: options.videoModel ?? 'video-auto',
+          videoAutoRule: 'balance',
           videoAspectRatio: '9:16',
           videoResolution: '1080p',
           videoDurationSeconds: 8,
@@ -81,6 +82,7 @@ function harness(options: { writable?: boolean; batch?: boolean } = {}) {
     },
     durationInput: () => find(element => element.props.type === 'number' && element.props.min === -1),
     modelSelect: () => find(element => element.type === 'select' && elements(element.props.children).some(option => option.props.value === 'video-auto')),
+    routeSelect: () => find(element => element.type === 'select' && elements(element.props.children).some(option => option.props.value === 'balance')),
     saveButton: () => find(element => element.type === 'button' && text(element) === '保存视频设置'),
     submit: () => find(element => element.type === 'form').props.onSubmit({ preventDefault() {} }),
     message: () => elements(render()).map(element => element.props.role === 'status' ? text(element) : '').join(''),
@@ -107,6 +109,7 @@ describe('video settings card', () => {
     expect(form.setMany).toHaveBeenCalledTimes(1)
     expect(form.setMany.mock.calls[0]?.[0]).toEqual([
       ['videoModel', 'video-auto'],
+      ['videoAutoRule', 'balance'],
       ['videoAspectRatio', '9:16'],
       ['videoResolution', '1080p'],
       ['videoDurationSeconds', 8],
@@ -116,6 +119,7 @@ describe('video settings card', () => {
       ['videoWorkspaceFolder', 'clips'],
     ])
     expect(form.setSetting).toHaveBeenCalledWith('videoModel', 'video-auto')
+    expect(form.setSetting).toHaveBeenCalledWith('videoAutoRule', 'balance')
     expect(form.setSetting).toHaveBeenCalledWith('videoAspectRatio', '9:16')
     expect(form.setSetting).toHaveBeenCalledWith('videoResolution', '1080p')
     expect(form.setSetting).toHaveBeenCalledWith('videoDurationSeconds', 8)
@@ -175,6 +179,22 @@ describe('video settings card', () => {
 
     await vi.waitFor(() => expect(form.message()).toContain('视频设置已保存'))
     expect(form.setMany).not.toHaveBeenCalled()
-    expect(form.setSetting).toHaveBeenCalledTimes(8)
+    expect(form.setSetting).toHaveBeenCalledTimes(9)
+  })
+
+  it('saves the selected video-auto routing rule', async () => {
+    const form = harness()
+    form.routeSelect().props.onChange({ target: { value: 'quality' } })
+    form.submit()
+
+    await vi.waitFor(() => expect(form.message()).toContain('视频设置已保存'))
+    expect(form.setSetting).toHaveBeenCalledWith('videoAutoRule', 'quality')
+  })
+
+  it('hides the routing rule when the selected model is not video-auto', () => {
+    const form = harness({ videoModel: 'doubao-seedance-2.5' })
+    expect(elements(form.render()).some(element =>
+      element.type === 'select' && elements(element.props.children).some(option => option.props.value === 'balance')
+    )).toBe(false)
   })
 })

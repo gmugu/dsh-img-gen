@@ -7,7 +7,7 @@ import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Config } from '../src/config.js'
-import { VIDEO_MODELS } from '../src/video-shared.js'
+import { VIDEO_AUTO_RULES, VIDEO_MODELS } from '../src/video-shared.js'
 import { registerVideoTools } from '../src/video-tools.js'
 
 let workspace: string
@@ -75,10 +75,12 @@ function execAt(root: string | undefined, ...images: string[]): never {
 function tokenPlanFetch(options: { videoBytes?: Uint8Array } = {}) {
   const bytes = options.videoBytes ?? new Uint8Array([9, 8, 7, 6])
   let submitted: Record<string, unknown> | undefined
+  let submittedHeaders: Record<string, string> | undefined
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input)
     if (init?.method === 'POST' && url.endsWith('/api/v1/services/aigc/video-generation/video-synthesis')) {
       submitted = JSON.parse(String(init.body)) as Record<string, unknown>
+      submittedHeaders = init.headers as Record<string, string>
       return new Response(JSON.stringify({ output: { task_id: 'tp-tool-1', task_status: 'PENDING' } }), {
         headers: { 'content-type': 'application/json' },
       })
@@ -97,7 +99,7 @@ function tokenPlanFetch(options: { videoBytes?: Uint8Array } = {}) {
     }
     throw new Error(`Unexpected URL ${url}`)
   })
-  return { fetchMock, submitted: () => submitted }
+  return { fetchMock, submitted: () => submitted, submittedHeaders: () => submittedHeaders }
 }
 
 function seedanceFetch(options: { videoBytes?: Uint8Array } = {}) {
@@ -137,13 +139,14 @@ describe('video tool registration', () => {
       const parameters = tool.parameters as { properties?: Record<string, unknown> }
       expect(parameters.properties).toHaveProperty('model')
       expect((parameters.properties as Record<string, { enum?: string[] }>).model?.enum).toEqual([...VIDEO_MODELS])
+      expect((parameters.properties as Record<string, { enum?: string[] }>).route_rule?.enum).toEqual([...VIDEO_AUTO_RULES])
     }
   })
 })
 
 describe('generate_video', () => {
   it('runs text-to-video through Token Plan, saves the MP4, and renders a non-inline result', async () => {
-    const { fetchMock, submitted } = tokenPlanFetch()
+    const { fetchMock, submitted, submittedHeaders } = tokenPlanFetch()
     vi.stubGlobal('fetch', fetchMock)
     const { tools, readImage, resolveCredential } = harness()
     const tool = toolByName(tools, 'generate_video')
@@ -180,12 +183,46 @@ describe('generate_video', () => {
       input: { prompt: 'a slow push-in over a harbour at sunrise' },
       parameters: { resolution: '1080P', duration: 8, ratio: '9:16', audio: false, watermark: true },
     })
+    expect(submittedHeaders()?.['x-video-auto-rule']).toBe('balance')
 
     const content = tool.output.render({ prompt: 'x' }, value as never)
     expect(content).toHaveLength(1)
     expect(content[0]?.type === 'text' ? content[0].text : '').toContain(value.savedTo)
     expect(content[0]?.type === 'text' ? content[0].text : '').toContain('not embedded')
     expect(content[0]?.type === 'text' ? content[0].text : '').toContain('present')
+  })
+
+  it('uses the configured video-auto quality rule and allows a per-call override', async () => {
+    const configured = tokenPlanFetch()
+    vi.stubGlobal('fetch', configured.fetchMock)
+    const first = harness({ videoAutoRule: 'quality' })
+    await toolByName(first.tools, 'generate_video').execute(
+      { prompt: 'quality route' },
+      execAt(workspace),
+    )
+    expect(configured.submittedHeaders()?.['x-video-auto-rule']).toBe('quality')
+
+    const overridden = tokenPlanFetch()
+    vi.stubGlobal('fetch', overridden.fetchMock)
+    const second = harness({ videoAutoRule: 'quality' })
+    await toolByName(second.tools, 'generate_video').execute(
+      { prompt: 'balance route', route_rule: 'balance' },
+      execAt(workspace),
+    )
+    expect(overridden.submittedHeaders()?.['x-video-auto-rule']).toBe('balance')
+  })
+
+  it('rejects route_rule when a Seedance model is selected', async () => {
+    const { tools, resolveCredential } = harness()
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(toolByName(tools, 'generate_video').execute(
+      { prompt: 'x', model: 'doubao-seedance-2.0', route_rule: 'quality' },
+      execAt(workspace),
+    )).rejects.toThrow('route_rule only applies to the video-auto model')
+    expect(resolveCredential).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('uses -1 for automatic duration from the request', async () => {

@@ -1,6 +1,6 @@
 /** Mobile-cloud MoMA Token Plan video-auto adapter. */
 import type { ImageMediaType } from '@deepseek-ai/dsh-attachment';
-import { type VideoMode } from './video-shared.js';
+import { type VideoAutoRule, type VideoMode } from './video-shared.js';
 import { type AsyncVideoResult } from './video-task.js';
 export interface EcloudTokenPlanVideoInputImage {
     data: Uint8Array;
@@ -10,6 +10,8 @@ export interface EcloudTokenPlanVideoOptions {
     apiKey: string;
     /** Token Plan gateway base URL, for example `https://moma.cmecloud.cn/tokenplan`. */
     baseURL: string;
+    /** Routing rule for the video-auto gateway (`X-Video-Auto-Rule`). */
+    routeRule: VideoAutoRule;
     mode: VideoMode;
     prompt: string;
     images: readonly EcloudTokenPlanVideoInputImage[];

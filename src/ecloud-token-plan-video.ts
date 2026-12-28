@@ -4,6 +4,7 @@ import { redactSecrets } from './redact.js'
 import {
   ECLOUD_TOKEN_PLAN_VIDEO_MODEL,
   MAX_VIDEO_INPUT_IMAGE_BYTES,
+  type VideoAutoRule,
   type VideoMode,
 } from './video-shared.js'
 import {
@@ -28,6 +29,8 @@ export interface EcloudTokenPlanVideoOptions {
   apiKey: string
   /** Token Plan gateway base URL, for example `https://moma.cmecloud.cn/tokenplan`. */
   baseURL: string
+  /** Routing rule for the video-auto gateway (`X-Video-Auto-Rule`). */
+  routeRule: VideoAutoRule
   mode: VideoMode
   prompt: string
   images: readonly EcloudTokenPlanVideoInputImage[]
@@ -147,7 +150,7 @@ export async function generateEcloudTokenPlanVideo(
     // video-auto is asynchronous-only; without this header the gateway does
     // not return a task id.
     'x-dashscope-async': 'enable',
-    'x-video-auto-rule': 'balance',
+    'x-video-auto-rule': options.routeRule,
   }
   return runAsyncVideo({
     timeoutMs: options.timeoutMs,

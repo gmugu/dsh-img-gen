@@ -8,7 +8,9 @@ import { generateEcloudSeedanceVideo } from './ecloud-seedance-video.js'
 import { generateEcloudTokenPlanVideo } from './ecloud-token-plan-video.js'
 import { resolveReferenceImages } from './reference-image.js'
 import {
+  DEFAULT_VIDEO_AUTO_RULE,
   VIDEO_ASPECT_RATIOS,
+  VIDEO_AUTO_RULES,
   VIDEO_IMAGE_MODES,
   VIDEO_MODELS,
   VIDEO_RESOLUTIONS,
@@ -57,10 +59,11 @@ export function registerVideoTools(
   const pollIntervalMs = options?.pollIntervalMs
   ctx.tools.register(defineTool({
     name: 'generate_video',
-    description: 'Generate a video from text with Mobile Cloud Token Plan. The optional model argument selects video-auto (automatic router) or a concrete Seedance model available in the plan; without it the configured default is used. Use this for text-to-video; use image_to_video instead when an existing image should be the first frame, the first and last frames, or a reference. Give a complete visual prompt describing subject, shot, camera movement, action, lighting, and style. The finished MP4 is saved to the session workspace and cannot be attached inline; tell the user its saved path and use the present tool on that file when available.',
+    description: 'Generate a video from text with Mobile Cloud Token Plan. The optional model argument selects video-auto (automatic router) or a concrete Seedance model available in the plan; without it the configured default is used. When model is video-auto, the optional route_rule selects balance (default) or quality; concrete Seedance models do not accept route_rule. Use this for text-to-video; use image_to_video instead when an existing image should be the first frame, the first and last frames, or a reference. Give a complete visual prompt describing subject, shot, camera movement, action, lighting, and style. The finished MP4 is saved to the session workspace and cannot be attached inline; tell the user its saved path and use the present tool on that file when available.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'Complete description of the video to generate, including shot and motion.' },
       model: { type: 'string', enum: [...VIDEO_MODELS], description: 'Optional model for this call only: video-auto (automatic router), doubao-seedance-2.0, or doubao-seedance-2.5. Omit to use the configured default.' },
+      route_rule: { type: 'string', enum: [...VIDEO_AUTO_RULES], description: 'Optional video-auto routing rule: balance (default) or quality. Only allowed when the effective model is video-auto; Seedance model-specific routes do not use it.' },
       aspect_ratio: { type: 'string', enum: [...VIDEO_ASPECT_RATIOS], description: 'Optional output aspect ratio for text-to-video; omit to use the configured default.' },
       resolution: { type: 'string', enum: [...VIDEO_RESOLUTIONS], description: 'Optional output resolution; omit to use the configured default. Some values are model-dependent.' },
       duration: { type: 'integer', description: 'Optional duration in seconds: -1 for automatic. video-auto accepts 2–30; Seedance 2.0 accepts 4–15; Seedance 2.5 accepts 4–30. Omit to use the configured default.' },
@@ -69,7 +72,7 @@ export function registerVideoTools(
     },
     output: videoOutput(),
     async execute(args, exec): Promise<GeneratedVideoValue> {
-      const profile = resolveVideoProvider(currentConfig(), args.model)
+      const profile = resolveVideoProvider(currentConfig(), args.model, args.route_rule)
       const prompt = requirePrompt(args.prompt)
       const ratio = resolveAspectRatio(args.aspect_ratio, profile.aspectRatio)
       const resolution = resolveResolution(args.resolution, profile)
@@ -109,11 +112,12 @@ export function registerVideoTools(
 
   ctx.tools.register(defineTool({
     name: 'image_to_video',
-    description: 'Generate a video from one or more images with Mobile Cloud Token Plan. The optional model argument selects video-auto (automatic router) or a concrete Seedance model available in the plan; without it the configured default is used. Choose exactly one mode: first_frame (exactly 1 image), first_last (exactly 2 images, first then last), or reference (up to 10 images for video-auto, 9 for Seedance 2.0, or 30 for Seedance 2.5). Images attached inline to the latest human message are already readable DSH attachments even when no workspace file exists. In that case call image_to_video immediately with prompt, mode, and no selector; NEVER call read_image, glob, or shell to locate them, and NEVER invent @ paths. All inline images are used in upload order. For specific older conversation images use source_attachment_id or source_attachment_ids; both canonical sha256: IDs and full bare SHA-256 digests are accepted. For files the user explicitly names in the workspace use source_path or source_paths. Provide at most one selector field. Without a selector, images from the latest human message take priority; only when that message has no images does it fall back to the newest conversation image. The output framing follows the source images. The finished MP4 is saved to the session workspace and cannot be attached inline; tell the user its saved path and use the present tool on that file when available.',
+    description: 'Generate a video from one or more images with Mobile Cloud Token Plan. The optional model argument selects video-auto (automatic router) or a concrete Seedance model available in the plan; without it the configured default is used. When model is video-auto, the optional route_rule selects balance (default) or quality; concrete Seedance models do not accept route_rule. Choose exactly one mode: first_frame (exactly 1 image), first_last (exactly 2 images, first then last), or reference (up to 10 images for video-auto, 9 for Seedance 2.0, or 30 for Seedance 2.5). Images attached inline to the latest human message are already readable DSH attachments even when no workspace file exists. In that case call image_to_video immediately with prompt, mode, and no selector; NEVER call read_image, glob, or shell to locate them, and NEVER invent @ paths. All inline images are used in upload order. For specific older conversation images use source_attachment_id or source_attachment_ids; both canonical sha256: IDs and full bare SHA-256 digests are accepted. For files the user explicitly names in the workspace use source_path or source_paths. Provide at most one selector field. Without a selector, images from the latest human message take priority; only when that message has no images does it fall back to the newest conversation image. The output framing follows the source images. The finished MP4 is saved to the session workspace and cannot be attached inline; tell the user its saved path and use the present tool on that file when available.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'Describe the motion and what should happen while preserving the source images.' },
       mode: { type: 'string', enum: [...VIDEO_IMAGE_MODES], required: true, description: 'first_frame uses exactly one image; first_last uses two images in first,last order; reference uses all selected images as references.' },
       model: { type: 'string', enum: [...VIDEO_MODELS], description: 'Optional model for this call only: video-auto (automatic router), doubao-seedance-2.0, or doubao-seedance-2.5. Omit to use the configured default.' },
+      route_rule: { type: 'string', enum: [...VIDEO_AUTO_RULES], description: 'Optional video-auto routing rule: balance (default) or quality. Only allowed when the effective model is video-auto; Seedance model-specific routes do not use it.' },
       source_attachment_id: { type: 'string', description: 'Optional attachment id of a specific image already present in the current conversation.' },
       source_attachment_ids: { type: 'array', items: { type: 'string' }, description: 'Optional ordered attachment ids of images already present in the current conversation.' },
       source_path: { type: 'string', description: 'Optional absolute or workspace-relative path of a specific image file inside the active session workspace.' },
@@ -125,7 +129,7 @@ export function registerVideoTools(
     },
     output: videoOutput(),
     async execute(args, exec): Promise<GeneratedVideoValue> {
-      const profile = resolveVideoProvider(currentConfig(), args.model)
+      const profile = resolveVideoProvider(currentConfig(), args.model, args.route_rule)
       const prompt = requirePrompt(args.prompt)
       const mode = requireImageMode(args.mode)
       const resolution = resolveResolution(args.resolution, profile)
@@ -217,7 +221,10 @@ async function runVideo(input: {
     save,
   }
   if (input.profile.apiKind === 'video-auto') {
-    return generateEcloudTokenPlanVideo(common)
+    return generateEcloudTokenPlanVideo({
+      ...common,
+      routeRule: input.profile.routeRule ?? DEFAULT_VIDEO_AUTO_RULE,
+    })
   }
   return generateEcloudSeedanceVideo({ ...common, model: input.profile.model })
 }

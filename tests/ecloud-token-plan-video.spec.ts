@@ -25,6 +25,7 @@ function baseOptions() {
   return {
     apiKey: 'sk-token-plan-secret',
     baseURL: 'https://tp.example.test/tokenplan',
+    routeRule: 'balance' as const,
     mode: 'text' as const,
     prompt: 'a camera drifts over a quiet lake',
     images: [] as EcloudTokenPlanVideoInputImage[],
@@ -131,7 +132,7 @@ describe('generateEcloudTokenPlanVideo', () => {
       return { savedTo: '/workspace/tp.mp4', bytes: videoBytes.byteLength }
     })
 
-    const result = await generateEcloudTokenPlanVideo({ ...baseOptions(), save })
+    const result = await generateEcloudTokenPlanVideo({ ...baseOptions(), routeRule: 'quality', save })
 
     expect(result).toEqual({
       taskId: 'tp-task-1',
@@ -147,7 +148,7 @@ describe('generateEcloudTokenPlanVideo', () => {
     expect(submitInit.headers).toMatchObject({
       authorization: 'Bearer sk-token-plan-secret',
       'x-dashscope-async': 'enable',
-      'x-video-auto-rule': 'balance',
+      'x-video-auto-rule': 'quality',
     })
     expect(JSON.parse(String(submitInit.body))).toEqual({
       model: 'video-auto',

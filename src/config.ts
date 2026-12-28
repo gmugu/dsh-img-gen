@@ -42,6 +42,7 @@ import {
 } from './shared.js'
 import {
   DEFAULT_VIDEO_ASPECT_RATIO,
+  DEFAULT_VIDEO_AUTO_RULE,
   DEFAULT_VIDEO_DURATION_SECONDS,
   DEFAULT_VIDEO_GENERATE_AUDIO,
   DEFAULT_VIDEO_MODEL,
@@ -50,9 +51,11 @@ import {
   DEFAULT_VIDEO_WATERMARK,
   DEFAULT_VIDEO_WORKSPACE_FOLDER,
   VIDEO_ASPECT_RATIOS,
+  VIDEO_AUTO_RULES,
   VIDEO_MODELS,
   VIDEO_RESOLUTIONS,
   type VideoAspectRatio,
+  type VideoAutoRule,
   type VideoModel,
   type VideoResolution,
 } from './video-shared.js'
@@ -170,6 +173,8 @@ export interface Config {
   workspaceFolder?: string
   /** Default Token Plan video model: video-auto or a concrete Seedance id. */
   videoModel?: VideoModel
+  /** video-auto routing rule: balance (default) or quality. */
+  videoAutoRule?: VideoAutoRule
   /** Default output ratio for text-to-video requests. */
   videoAspectRatio?: VideoAspectRatio
   /** Default output resolution for both video tools. */
@@ -224,6 +229,7 @@ export const Config: z<Config> = z.object({
   saveToWorkspace: z.boolean().default(true),
   workspaceFolder: z.string().default(DEFAULT_WORKSPACE_FOLDER),
   videoModel: z.union(VIDEO_MODELS).default(DEFAULT_VIDEO_MODEL),
+  videoAutoRule: z.union(VIDEO_AUTO_RULES).default(DEFAULT_VIDEO_AUTO_RULE),
   videoAspectRatio: z.union(VIDEO_ASPECT_RATIOS).default(DEFAULT_VIDEO_ASPECT_RATIO),
   videoResolution: z.union(VIDEO_RESOLUTIONS).default(DEFAULT_VIDEO_RESOLUTION),
   videoDurationSeconds: z.number().min(-1).max(30).default(DEFAULT_VIDEO_DURATION_SECONDS),

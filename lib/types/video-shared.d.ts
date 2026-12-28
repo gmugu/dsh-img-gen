@@ -7,6 +7,12 @@ export declare const ECLOUD_TOKEN_PLAN_VIDEO_API_KEY_ENV = "YIDONG_API_KEY";
 /** Token Plan gateway and the auto-router model id. */
 export declare const DEFAULT_ECLOUD_TOKEN_PLAN_BASE_URL = "https://moma.cmecloud.cn/tokenplan";
 export declare const ECLOUD_TOKEN_PLAN_VIDEO_MODEL = "video-auto";
+/** Routing rules accepted by the video-auto gateway (`X-Video-Auto-Rule`). */
+export declare const VIDEO_AUTO_RULES: readonly ["balance", "quality"];
+export type VideoAutoRule = typeof VIDEO_AUTO_RULES[number];
+export declare const DEFAULT_VIDEO_AUTO_RULE: VideoAutoRule;
+/** True when a value is a video-auto routing rule. */
+export declare function isVideoAutoRule(value: unknown): value is VideoAutoRule;
 /**
  * Selectable Token Plan video models. `video-auto` uses the video-synthesis
  * router; the Seedance ids use the Token Plan Seedance `/api/v3` route.
